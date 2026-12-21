@@ -7,30 +7,28 @@ struct OnboardingView: View {
     let onFinish: () -> Void
 
     enum Page: CaseIterable { case welcome, accessibility }
-    enum PrimaryButton { case `continue`, done, skipForNow }
+    enum PrimaryButton: Equatable { case `continue`, done(enabled: Bool) }
 
-    /// The bottom-right button: Continue on the welcome page; on the Accessibility page,
-    /// Done once it's allowed, Skip for Now before that.
+    /// The bottom-right button: Continue on the welcome page; on the Accessibility page, Done,
+    /// enabled only once it's allowed. There's no skipping: Clearlock can't lock without it.
     static func primaryButton(on page: Page, accessibilityAllowed: Bool) -> PrimaryButton {
         switch page {
         case .welcome: .continue
-        case .accessibility: accessibilityAllowed ? .done : .skipForNow
+        case .accessibility: .done(enabled: accessibilityAllowed)
         }
     }
 
     /// Back is only offered on the Accessibility page.
     static func showsBack(on page: Page) -> Bool { page == .accessibility }
 
-    @State private var page = Page.welcome
+    @State private var page: Page
     @State private var showsLockPausedBanner = false
     private let session = OnboardingSession.shared
     private let permissions = PermissionCenter.shared
 
-    enum FinishButton { case done, skipForNow }
-
-    /// The Accessibility page's finish button: Done once allowed, Skip for Now before that.
-    static func finishButton(accessibilityAllowed: Bool) -> FinishButton {
-        accessibilityAllowed ? .done : .skipForNow
+    init(startPage: Page = .welcome, onFinish: @escaping () -> Void) {
+        _page = State(initialValue: startPage)
+        self.onFinish = onFinish
     }
 
     var body: some View {
@@ -93,13 +91,14 @@ struct OnboardingView: View {
 extension OnboardingView {
     @ViewBuilder private var primaryButton: some View {
         let kind = Self.primaryButton(on: page, accessibilityAllowed: permissions.isAccessibilityTrusted)
-        Button(kind == .continue ? "Continue" : kind == .done ? "Done" : "Skip for Now") {
+        Button(kind == .continue ? "Continue" : "Done") {
             if kind == .continue {
                 withAnimation(.snappy) { page = .accessibility }
             } else {
                 onFinish()
             }
         }
+        .disabled(kind == .done(enabled: false))
         .controlSize(.large)
         .buttonStyle(.borderedProminent)
         .keyboardShortcut(.defaultAction)
@@ -185,7 +184,7 @@ private struct ShieldPage: View {
 
     var body: some View {
         PageLayout(symbol: "hand.raised.fill", color: .red, title: "Let your agents keep working",
-                   subtitle: "With Accessibility permission, Clearlock blocks only your keyboard, mouse and trackpad, while AI agents and scripts keep working. Optional, and you can change it later in Settings.") {
+                   subtitle: "Clearlock needs Accessibility permission to lock. It blocks only your keyboard, mouse and trackpad, while AI agents and scripts keep working.") {
             AccessibilityPermissionRow()
                 .padding(14)
                 .background(RoundedRectangle(cornerRadius: 12).fill(.background.secondary))

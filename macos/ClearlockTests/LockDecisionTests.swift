@@ -5,9 +5,9 @@ import Testing
 
 @Suite("Lock and app decisions")
 struct LockDecisionTests {
-    @Test("Lock mode: no shield means windows catch everything; with it, automation decides")
+    @Test("A lock always starts with the shield; without it (no Accessibility) there's no lock")
     func lockMode() {
-        #expect(LockController.mode(shieldStarted: false) == .standard)
+        #expect(LockController.mode(shieldStarted: false) == nil)
         #expect(LockController.mode(shieldStarted: true) == .passthrough)
     }
 

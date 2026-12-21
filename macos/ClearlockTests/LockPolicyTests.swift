@@ -109,4 +109,31 @@ struct OnboardingLockTests {
         #expect(session.blockedLockCount == before + 1)
         #expect(session.lastBlockedSource == "shortcut")
     }
+
+    @Test("Without Accessibility, locking is refused and the guide opens on its Accessibility page")
+    func lockIsRefusedWithoutAccessibility() {
+        let controller = LockController.shared
+        let originalStart = controller.startShield
+        let originalSetup = controller.presentAccessibilitySetup
+        let originalPresenter = controller.presentOnboarding
+        var setupShown = false
+        var guideShown = false
+        controller.startShield = { false }
+        controller.presentAccessibilitySetup = { setupShown = true }
+        controller.presentOnboarding = { guideShown = true }
+        defer {
+            controller.startShield = originalStart
+            controller.presentAccessibilitySetup = originalSetup
+            controller.presentOnboarding = originalPresenter
+            #if DEBUG
+            if controller.isLocked { controller.debugUnlock() } // never leave a lock behind
+            #endif
+        }
+
+        controller.lock(source: "shortcut")
+
+        #expect(!controller.isLocked)
+        #expect(setupShown)
+        #expect(!guideShown)
+    }
 }

@@ -37,7 +37,7 @@ Like a glass case: everything stays visible, but nothing can be touched.
 
 1. Download the `.dmg` from the [latest release](https://github.com/farhan2077/clearlock/releases/latest), open it and drag **Clearlock** to Applications.
 2. Open it. macOS will warn that it can't check the app, because Clearlock isn't notarized. Go to **System Settings › Privacy & Security** and click **Open Anyway**. You only need to do this once.
-3. Allow **Accessibility** when asked, so Clearlock can block your keyboard and mouse while letting agents through.
+3. Allow **Accessibility** when asked. Clearlock needs it to lock: it's how your keyboard and mouse are blocked while agents get through.
 
 Requires macOS 26 or later.
 

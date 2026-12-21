@@ -152,17 +152,20 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     /// One row of the menu. The menu only ever holds these.
     enum MenuEntry: Equatable {
-        case lockNow, unlock, finishSetup, settings, checkForUpdates(enabled: Bool), restartToUpdate, about
-        case quit(enabled: Bool)
+        case lockNow, unlock, finishSetup, allowAccessibility, settings, checkForUpdates(enabled: Bool), restartToUpdate
+        case about, quit(enabled: Bool)
         case separator
     }
 
     /// The menu, top to bottom: Lock Now (Unlock… while locked, Finish Setup while the welcome
-    /// guide is open), Settings…, Check for Updates… (Restart to Update once one is downloaded),
-    /// About and Quit. Quit is disabled while locked. No Keep Awake, no Diagnostics.
-    static func menuEntries(isLocked: Bool, onboardingActive: Bool, updateReady: Bool,
+    /// guide is open, Allow Accessibility to Lock… without Accessibility), Settings…, Check for
+    /// Updates… (Restart to Update once one is downloaded), About and Quit. Quit is disabled while
+    /// locked. No Keep Awake, no Diagnostics.
+    static func menuEntries(isLocked: Bool, onboardingActive: Bool, accessibilityAllowed: Bool, updateReady: Bool,
                             updatesConfigured: Bool) -> [MenuEntry] {
-        let first: MenuEntry = isLocked ? .unlock : onboardingActive ? .finishSetup : .lockNow
+        let first: MenuEntry = isLocked ? .unlock
+            : onboardingActive ? .finishSetup
+            : accessibilityAllowed ? .lockNow : .allowAccessibility
         return [first, .separator, .settings,
                 updateReady ? .restartToUpdate : .checkForUpdates(enabled: updatesConfigured),
                 .separator, .about, .quit(enabled: !isLocked)]
@@ -175,6 +178,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         if case .ready(let release, _) = updater.state { readyRelease = release.version }
         let entries = Self.menuEntries(isLocked: LockController.shared.isLocked,
                                        onboardingActive: OnboardingSession.shared.isActive,
+                                       accessibilityAllowed: PermissionCenter.shared.isAccessibilityTrusted,
                                        updateReady: readyRelease != nil, updatesConfigured: updater.isConfigured)
         for entry in entries {
             switch entry {
@@ -182,6 +186,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 menu.addItem(action("Unlock…", "lock.open") { LockController.shared.focusPrompt() })
             case .finishSetup:
                 menu.addItem(action("Finish Setup to Lock…", "lock.fill") { WindowCoordinator.shared.showOnboarding() })
+            case .allowAccessibility:
+                menu.addItem(action("Allow Accessibility to Lock…", "lock.fill") {
+                    WindowCoordinator.shared.showOnboarding(startingAt: .accessibility)
+                })
             case .lockNow:
                 let lockItem = action("Lock Now", "lock.fill") { LockController.shared.lock(source: "menu") }
                 apply(Preferences.shared.lockShortcut, to: lockItem)

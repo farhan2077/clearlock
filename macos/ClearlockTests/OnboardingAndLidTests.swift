@@ -4,10 +4,10 @@ import Testing
 
 @Suite("Onboarding and lid-closed recovery")
 struct OnboardingAndLidTests {
-    @Test("The guide's only button is Done once Accessibility is allowed, Skip for Now before that")
+    @Test("The guide can't be finished without Accessibility: Done stays disabled until it's allowed")
     func onboardingButton() {
-        #expect(OnboardingView.finishButton(accessibilityAllowed: true) == .done)
-        #expect(OnboardingView.finishButton(accessibilityAllowed: false) == .skipForNow)
+        #expect(OnboardingView.primaryButton(on: .accessibility, accessibilityAllowed: true) == .done(enabled: true))
+        #expect(OnboardingView.primaryButton(on: .accessibility, accessibilityAllowed: false) == .done(enabled: false))
     }
 
     @Test("Before asking for Accessibility, a stale permission for this app is cleared, and only this app's")
@@ -76,8 +76,7 @@ struct OnboardingAndLidTests {
         for allowed in [false, true] {
             #expect(OnboardingView.primaryButton(on: .welcome, accessibilityAllowed: allowed) == .continue)
         }
-        #expect(OnboardingView.primaryButton(on: .accessibility, accessibilityAllowed: true) == .done)
-        #expect(OnboardingView.primaryButton(on: .accessibility, accessibilityAllowed: false) == .skipForNow)
+        #expect(OnboardingView.primaryButton(on: .accessibility, accessibilityAllowed: true) == .done(enabled: true))
         #expect(!OnboardingView.showsBack(on: .welcome))
         #expect(OnboardingView.showsBack(on: .accessibility))
     }

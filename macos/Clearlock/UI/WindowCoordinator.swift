@@ -81,10 +81,11 @@ final class WindowCoordinator: NSObject, NSWindowDelegate {
         present(settingsWindow)
     }
 
-    func showOnboarding() {
+    /// Opens the welcome guide, or brings it forward on whatever page it's on if it's already open.
+    func showOnboarding(startingAt page: OnboardingView.Page = .welcome) {
         requestActivation()
         if onboardingWindow == nil {
-            let host = NSHostingController(rootView: OnboardingView { [weak self] in
+            let host = NSHostingController(rootView: OnboardingView(startPage: page) { [weak self] in
                 Preferences.shared.hasCompletedOnboarding = true
                 self?.onboardingWindow?.close()
             })

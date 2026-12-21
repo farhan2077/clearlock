@@ -8,7 +8,9 @@ final class LockController {
     static let shared = LockController()
 
     enum Mode {
-        /// No Accessibility: full-screen windows catch all input, kiosk mode blocks app switching.
+        /// Only when Accessibility is turned off during a lock: full-screen windows catch all
+        /// input and kiosk mode blocks app switching until the owner unlocks. A lock never
+        /// starts this way, since system prompts show above the windows and take clicks.
         case standard
         /// Accessibility: only physical input is blocked, including system shortcuts, media
         /// keys and gestures. Agents always keep working; there's no setting to stop them.
@@ -44,6 +46,12 @@ final class LockController {
 
     /// Brings the welcome guide forward when a lock is held back during setup. Replaceable in tests.
     @ObservationIgnored var presentOnboarding: () -> Void = { WindowCoordinator.shared.showOnboarding() }
+    /// Opens the welcome guide on its Accessibility page when a lock is refused for lack of it.
+    @ObservationIgnored var presentAccessibilitySetup: () -> Void = {
+        WindowCoordinator.shared.showOnboarding(startingAt: .accessibility)
+    }
+    /// Starts the input shield; false without Accessibility. Replaceable in tests, which must never lock.
+    @ObservationIgnored var startShield: () -> Bool = { LockController.shared.shield.start() }
 
     @ObservationIgnored private var overlays: [LockOverlayWindow] = []
     @ObservationIgnored private var panel: UnlockPanel?
@@ -73,6 +81,13 @@ final class LockController {
             ActivityLog.shared.add("lock.slash", "Not locked: \(AppVariant.current.other.displayName) is already locked")
             return
         }
+        // Locking needs the shield, so it needs Accessibility. Without it, system prompts
+        // (privacy, password, keychain) would show above the lock and take anyone's clicks.
+        guard let mode = Self.mode(shieldStarted: startShield()) else {
+            ActivityLog.shared.add("lock.slash", "Not locked: Accessibility isn't allowed")
+            presentAccessibilitySetup()
+            return
+        }
         let front = NSWorkspace.shared.frontmostApplication
         previousApp = front?.processIdentifier == getpid() ? nil : front
         failedAttempts = []
@@ -80,14 +95,10 @@ final class LockController {
         lockedSince = Date()
         isLocked = true
 
-        // The shield runs whenever Accessibility is allowed; there is no separate switch.
-        let shieldStarted = shield.start()
-        mode = Self.mode(shieldStarted: shieldStarted)
-        if shieldStarted {
-            shield.isPromptFocused = { [weak self] in self?.panel?.isKeyWindow ?? false }
-            shield.onBlockedPhysicalPress = { [weak self] in self?.focusPrompt() }
-            shield.automationKeyTarget = { [weak self] in self?.agentAppPID() }
-        }
+        self.mode = mode
+        shield.isPromptFocused = { [weak self] in self?.panel?.isKeyWindow ?? false }
+        shield.onBlockedPhysicalPress = { [weak self] in self?.focusPrompt() }
+        shield.automationKeyTarget = { [weak self] in self?.agentAppPID() }
 
         PowerAssertions.shared.refresh()
         LidSleepManager.shared.engageIfConfigured()
@@ -180,9 +191,10 @@ final class LockController {
         }
     }
 
-    /// Without the shield, windows catch everything; with it, only hands are blocked.
-    static func mode(shieldStarted: Bool) -> Mode {
-        shieldStarted ? .passthrough : .standard
+    /// The mode a new lock starts in: always the shield. Without it (no Accessibility) there's
+    /// no lock at all, since nothing would stop clicks on system prompts shown above the lock.
+    static func mode(shieldStarted: Bool) -> Mode? {
+        shieldStarted ? .passthrough : nil
     }
 
     /// Agents' keystrokes go to the frontmost app, or the app that was in front at lock time,

@@ -110,7 +110,7 @@ struct SettingsView: View {
             } header: {
                 Text("Agents")
             } footer: {
-                Text("While locked, your keyboard, mouse and trackpad are blocked, but input from apps and scripts, such as AI agents, always goes through. With Accessibility, Clearlock also blocks system shortcuts, media keys and gestures.")
+                Text("Clearlock needs Accessibility to lock. While locked, your keyboard, mouse and trackpad are blocked, including system shortcuts, media keys and gestures, but input from apps and scripts, such as AI agents, always goes through.")
             }
 
         case .keepAwake:
@@ -268,7 +268,7 @@ struct AccessibilityPermissionRow: View {
                 .background(RoundedRectangle(cornerRadius: 7).fill(Color.blue.gradient))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Accessibility")
-                Text(trusted ? "Allowed. The Shield is available." : "Turn on Clearlock in Privacy & Security › Accessibility.")
+                Text(trusted ? "Allowed. Clearlock can lock." : "Needed to lock. Turn on Clearlock in Privacy & Security › Accessibility.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

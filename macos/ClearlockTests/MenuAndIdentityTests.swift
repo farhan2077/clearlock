@@ -23,14 +23,14 @@ struct MenuAndIdentityTests {
 
     @Test("The menu holds only Lock Now, Settings, Check for Updates, About and Quit")
     func menuWhileUnlocked() {
-        #expect(StatusItemController.menuEntries(isLocked: false, onboardingActive: false, updateReady: false,
+        #expect(StatusItemController.menuEntries(isLocked: false, onboardingActive: false, accessibilityAllowed: true, updateReady: false,
                                                  updatesConfigured: true)
             == [.lockNow, .separator, .settings, .checkForUpdates(enabled: true), .separator, .about, .quit(enabled: true)])
     }
 
     @Test("While locked, Lock Now becomes Unlock… and Quit is disabled")
     func menuWhileLocked() {
-        let entries = StatusItemController.menuEntries(isLocked: true, onboardingActive: false, updateReady: false,
+        let entries = StatusItemController.menuEntries(isLocked: true, onboardingActive: false, accessibilityAllowed: true, updateReady: false,
                                                        updatesConfigured: true)
         #expect(entries.first == .unlock)
         #expect(!entries.contains(.lockNow))
@@ -39,19 +39,31 @@ struct MenuAndIdentityTests {
 
     @Test("While the welcome guide is open, the menu offers to finish setup instead of locking")
     func menuDuringOnboarding() {
-        let entries = StatusItemController.menuEntries(isLocked: false, onboardingActive: true, updateReady: false,
+        let entries = StatusItemController.menuEntries(isLocked: false, onboardingActive: true, accessibilityAllowed: true, updateReady: false,
                                                        updatesConfigured: true)
         #expect(entries.first == .finishSetup)
         #expect(!entries.contains(.lockNow))
     }
 
+    @Test("Without Accessibility, the menu offers to allow it instead of locking; locked or in the guide, those win")
+    func menuWithoutAccessibility() {
+        let entries = StatusItemController.menuEntries(isLocked: false, onboardingActive: false, accessibilityAllowed: false,
+                                                       updateReady: false, updatesConfigured: true)
+        #expect(entries.first == .allowAccessibility)
+        #expect(!entries.contains(.lockNow))
+        #expect(StatusItemController.menuEntries(isLocked: true, onboardingActive: false, accessibilityAllowed: false,
+                                                 updateReady: false, updatesConfigured: true).first == .unlock)
+        #expect(StatusItemController.menuEntries(isLocked: false, onboardingActive: true, accessibilityAllowed: false,
+                                                 updateReady: false, updatesConfigured: true).first == .finishSetup)
+    }
+
     @Test("A downloaded update replaces Check for Updates; without a configured repo it's disabled")
     func menuUpdateItem() {
-        let ready = StatusItemController.menuEntries(isLocked: false, onboardingActive: false, updateReady: true,
+        let ready = StatusItemController.menuEntries(isLocked: false, onboardingActive: false, accessibilityAllowed: true, updateReady: true,
                                                      updatesConfigured: true)
         #expect(ready.contains(.restartToUpdate))
         #expect(!ready.contains(.checkForUpdates(enabled: true)))
-        let unconfigured = StatusItemController.menuEntries(isLocked: false, onboardingActive: false, updateReady: false,
+        let unconfigured = StatusItemController.menuEntries(isLocked: false, onboardingActive: false, accessibilityAllowed: true, updateReady: false,
                                                             updatesConfigured: false)
         #expect(unconfigured.contains(.checkForUpdates(enabled: false)))
     }
@@ -59,7 +71,7 @@ struct MenuAndIdentityTests {
     @Test("Every state keeps the same short menu: one lock row, Settings, one update row, About, Quit",
           arguments: [false, true], [false, true])
     func menuNeverGrows(isLocked: Bool, updateReady: Bool) {
-        let entries = StatusItemController.menuEntries(isLocked: isLocked, onboardingActive: false,
+        let entries = StatusItemController.menuEntries(isLocked: isLocked, onboardingActive: false, accessibilityAllowed: true,
                                                        updateReady: updateReady, updatesConfigured: true)
         #expect(entries.filter { $0 != .separator }.count == 5)
         #expect(entries.contains(.settings) && entries.contains(.about))

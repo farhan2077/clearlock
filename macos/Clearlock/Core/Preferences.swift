@@ -143,6 +143,8 @@ final class Preferences {
     var lidOnlyOnPower: Bool { didSet { store.set(lidOnlyOnPower, forKey: "lidOnlyOnPower") } }
     var autoCheckForUpdates: Bool { didSet { store.set(autoCheckForUpdates, forKey: "autoCheckForUpdates") } }
     var lastUpdateCheck: Date? { didSet { store.set(lastUpdateCheck, forKey: "lastUpdateCheck") } }
+    /// The newest version a check found. Saved, so the menu still shows it after a relaunch.
+    var foundVersion: String? { didSet { store.set(foundVersion, forKey: "foundVersion") } }
 
     // Lock
     /// Where the unlock pill sits on the screen.
@@ -167,6 +169,7 @@ final class Preferences {
         lidOnlyOnPower = d.bool(forKey: "lidOnlyOnPower")
         autoCheckForUpdates = d.bool(forKey: "autoCheckForUpdates")
         lastUpdateCheck = d.object(forKey: "lastUpdateCheck") as? Date
+        foundVersion = d.string(forKey: "foundVersion")
         cardPosition = CardPosition(rawValue: d.string(forKey: "cardPosition") ?? "") ?? .center
         dimLevel = min(max(d.double(forKey: "dimLevel"), 0), 0.9)
         if d.object(forKey: "pillSize") == nil, let legacy = PillSize.fromLegacy(d.string(forKey: PillSize.legacyDefaultsKey)) {

@@ -346,6 +346,16 @@ struct SettingsFallbackTests {
         #expect(Preferences(store: suite.defaults).lastUpdateCheck == when)
     }
 
+    @Test("A found update is remembered, so the menu still shows it after a relaunch")
+    func foundVersionPersists() {
+        let suite = IsolatedDefaults()
+        #expect(Preferences(store: suite.defaults).foundVersion == nil)
+        Preferences(store: suite.defaults).foundVersion = "1.2.0"
+        #expect(Preferences(store: suite.defaults).foundVersion == "1.2.0")
+        Preferences(store: suite.defaults).foundVersion = nil
+        #expect(Preferences(store: suite.defaults).foundVersion == nil)
+    }
+
     @Test("The dim slider's ends are kept exactly: 0% and 90%")
     func dimBounds() {
         let suite = IsolatedDefaults()

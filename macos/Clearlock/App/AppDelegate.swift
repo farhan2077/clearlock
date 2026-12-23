@@ -98,6 +98,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Terminal or over SSH: see scripts/debug-lock.sh.
     private func installDebugHooks() {
         let center = DistributedNotificationCenter.default()
+        // Clearlock Dev never checks for updates, so this fakes a found one ("none" clears it).
+        center.addObserver(forName: Notification.Name(AppVariant.current.debugNotificationPrefix + "update"), object: nil, queue: .main) { note in
+            let version = note.object as? String
+            MainActor.assumeIsolated { Preferences.shared.foundVersion = version == "none" ? nil : version }
+        }
         // Clicks the real menu bar icon and chooses Settings… with the keyboard, like a person,
         // then writes what happened to the Settings window. Needs Accessibility to post events.
         center.addObserver(forName: Notification.Name(AppVariant.current.debugNotificationPrefix + "menutest"), object: nil, queue: .main) { [weak self] note in

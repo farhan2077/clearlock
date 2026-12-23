@@ -86,6 +86,14 @@ final class Updater {
 
     // MARK: Checking
 
+    /// The version waiting to be installed, for the menu and the menu bar icon's dot. It stays
+    /// through failed checks and relaunches, and goes away once that version is running.
+    var newVersion: String? { Self.newVersion(found: Preferences.shared.foundVersion, currentVersion: currentVersion) }
+
+    static func newVersion(found: String?, currentVersion: String) -> String? {
+        found.flatMap { isVersion($0, newerThan: currentVersion) ? $0 : nil }
+    }
+
     func check(userInitiated: Bool) async {
         guard let repository else {
             state = .failed("Updates aren’t configured for this build.")
@@ -107,9 +115,11 @@ final class Updater {
             let check = try Self.evaluate(data, currentVersion: currentVersion)
             Preferences.shared.lastUpdateCheck = Date()
             guard case .available(let release) = check else {
+                Preferences.shared.foundVersion = nil
                 state = .upToDate
                 return
             }
+            Preferences.shared.foundVersion = release.version
             state = .available(release)
             ActivityLog.shared.add("arrow.down.circle", "Update \(release.version) available")
         } catch {

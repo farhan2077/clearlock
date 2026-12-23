@@ -5,6 +5,7 @@ import AppKit
 final class StatusItemController: NSObject, NSMenuDelegate {
     private let item: NSStatusItem
     private let menu = NSMenu()
+    private let updateDot = UpdateDot()
 
     /// Tests pass a status bar of their own, so nothing appears in the real menu bar.
     init(statusBar: NSStatusBar = .system) {
@@ -13,6 +14,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false
         Self.attach(menu, to: item)
+        if let button = item.button { updateDot.attach(to: button) }
         observeChanges { [weak self] in self?.refreshButton() }
     }
 
@@ -65,7 +67,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         let icon = Self.icon(isLocked: lock.isLocked, keepAwake: awake.isActive)
         let name = AppVariant.current.displayName
-        button.image = Self.image(for: icon, tint: prefs.tint.color, variant: .current)
+        let image = Self.image(for: icon, tint: prefs.tint.color, variant: .current)
+        button.image = image
+        let newVersion = Updater.shared.newVersion
+        updateDot.isHidden = !Self.showsUpdateDot(newVersion: newVersion, isLocked: lock.isLocked)
+        updateDot.place(on: image.size)
         switch icon {
         case .locked:
             button.setAccessibilityLabel("\(name), locked")
@@ -77,7 +83,19 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 ? (AppVariant.current == .dev ? "\(name): Keeping awake" : "Keeping awake")
                 : name
         }
+        if !updateDot.isHidden, let newVersion {
+            button.setAccessibilityLabel("\(button.accessibilityLabel() ?? name), update available")
+            button.toolTip = "\(button.toolTip ?? name)\nClearlock \(newVersion) is available"
+        }
     }
+
+    /// The dot on the icon means a new version is waiting. Never while locked.
+    static func showsUpdateDot(newVersion: String?, isLocked: Bool) -> Bool {
+        newVersion != nil && !isLocked
+    }
+
+    /// For tests: whether the icon has its dot right now.
+    var isUpdateDotVisible: Bool { !updateDot.isHidden }
 
     enum Icon: Equatable { case unlocked, locked }
 
@@ -152,23 +170,23 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     /// One row of the menu. The menu only ever holds these.
     enum MenuEntry: Equatable {
-        case lockNow, unlock, finishSetup, allowAccessibility, settings, checkForUpdates(enabled: Bool), restartToUpdate
+        case lockNow, unlock, finishSetup, allowAccessibility, settings, checkForUpdates(enabled: Bool), update(to: String), restartToUpdate
         case about, quit(enabled: Bool)
         case separator
     }
 
     /// The menu, top to bottom: Lock Now (Unlock… while locked, Finish Setup while the welcome
     /// guide is open, Allow Accessibility to Lock… without Accessibility), Settings…, Check for
-    /// Updates… (Restart to Update once one is downloaded), About and Quit. Quit is disabled while
+    /// Updates… (Update to <version>… once a check found one, Restart to Update once it's downloaded), About and Quit. Quit is disabled while
     /// locked. No Keep Awake, no Diagnostics.
     static func menuEntries(isLocked: Bool, onboardingActive: Bool, accessibilityAllowed: Bool, updateReady: Bool,
-                            updatesConfigured: Bool) -> [MenuEntry] {
+                            updatesConfigured: Bool, newVersion: String? = nil) -> [MenuEntry] {
         let first: MenuEntry = isLocked ? .unlock
             : onboardingActive ? .finishSetup
             : accessibilityAllowed ? .lockNow : .allowAccessibility
-        return [first, .separator, .settings,
-                updateReady ? .restartToUpdate : .checkForUpdates(enabled: updatesConfigured),
-                .separator, .about, .quit(enabled: !isLocked)]
+        let update: MenuEntry = updateReady ? .restartToUpdate
+            : newVersion.map { .update(to: $0) } ?? .checkForUpdates(enabled: updatesConfigured)
+        return [first, .separator, .settings, update, .separator, .about, .quit(enabled: !isLocked)]
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -179,7 +197,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let entries = Self.menuEntries(isLocked: LockController.shared.isLocked,
                                        onboardingActive: OnboardingSession.shared.isActive,
                                        accessibilityAllowed: PermissionCenter.shared.isAccessibilityTrusted,
-                                       updateReady: readyRelease != nil, updatesConfigured: updater.isConfigured)
+                                       updateReady: readyRelease != nil, updatesConfigured: updater.isConfigured,
+                                       newVersion: updater.newVersion)
         for entry in entries {
             switch entry {
             case .unlock:
@@ -200,6 +219,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 menu.addItem(settings)
             case .restartToUpdate:
                 menu.addItem(action("Restart to Update to \(readyRelease ?? "")", "arrow.down.circle") { Updater.shared.installAndRelaunch() })
+            case .update(let version):
+                // The same window as Check for Updates…: nothing installs without a click there.
+                menu.addItem(action("Update to \(version)…", "arrow.down.circle") { Task { await Updater.shared.checkInteractively() } })
             case .checkForUpdates(let enabled):
                 let update = action("Check for Updates…", nil) { Task { await Updater.shared.checkInteractively() } }
                 update.isEnabled = enabled
@@ -231,6 +253,40 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
         return item
     }
+}
+
+/// The small dot on the menu bar icon. A view of its own, because the icon is a template image,
+/// which can only have one color. Clicks go through it to the icon.
+private final class UpdateDot: NSView {
+    private static let diameter: CGFloat = 6
+    private var x: NSLayoutConstraint?
+    private var y: NSLayoutConstraint?
+
+    func attach(to button: NSView) {
+        isHidden = true
+        translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(self)
+        let x = centerXAnchor.constraint(equalTo: button.centerXAnchor)
+        let y = centerYAnchor.constraint(equalTo: button.centerYAnchor)
+        NSLayoutConstraint.activate([x, y, widthAnchor.constraint(equalToConstant: Self.diameter),
+                                     heightAnchor.constraint(equalToConstant: Self.diameter)])
+        self.x = x
+        self.y = y
+    }
+
+    /// Just off the top right corner of the icon (centered in the button), clear of the open
+    /// lock's shackle, so the lock still reads as open.
+    func place(on icon: NSSize) {
+        x?.constant = icon.width / 2 + 2
+        y?.constant = -icon.height / 2 + 2
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.systemBlue.setFill()
+        NSBezierPath(ovalIn: bounds).fill()
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 private final class MenuAction: NSObject {

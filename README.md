@@ -31,7 +31,7 @@ Like a glass case: everything stays visible, but nothing can be touched.
 - **Make it yours.** Choose where the unlock pill sits and how big it is, how much the screen dims, and the color of the menu bar lock.
 - **Keeps running with the lid closed** while locked (optional), only when plugged in if you like. Turning it on needs an administrator password once.
 - **Light on your Mac.** No CPU use while idle. A built-in Diagnostics window shows exactly what it costs.
-- **Easy to update.** Choose **Check for Updates…** from the menu bar, and Clearlock downloads the new version, checks its signature and installs it.
+- **Easy to update.** A dot on the menu bar icon tells you there's a new version. Choose **Update to…** from the menu, and Clearlock downloads the new version, checks its signature and installs it.
 
 ## Install
 

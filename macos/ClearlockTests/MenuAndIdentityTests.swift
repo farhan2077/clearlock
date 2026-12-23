@@ -68,6 +68,31 @@ struct MenuAndIdentityTests {
         #expect(unconfigured.contains(.checkForUpdates(enabled: false)))
     }
 
+    @Test("A found update takes the place of Check for Updates until it's downloaded")
+    func menuOffersFoundUpdate() {
+        let found = StatusItemController.menuEntries(isLocked: false, onboardingActive: false, accessibilityAllowed: true,
+                                                     updateReady: false, updatesConfigured: true, newVersion: "1.2.0")
+        #expect(found == [.lockNow, .separator, .settings, .update(to: "1.2.0"), .separator, .about, .quit(enabled: true)])
+        let ready = StatusItemController.menuEntries(isLocked: false, onboardingActive: false, accessibilityAllowed: true,
+                                                     updateReady: true, updatesConfigured: true, newVersion: "1.2.0")
+        #expect(ready.contains(.restartToUpdate) && !ready.contains(.update(to: "1.2.0")))
+    }
+
+    @Test("Only a version newer than the running one counts as an update, so it's gone after updating")
+    func foundVersionMustBeNewer() {
+        #expect(Updater.newVersion(found: "1.0.10", currentVersion: "1.0.9") == "1.0.10")
+        #expect(Updater.newVersion(found: "1.0.9", currentVersion: "1.0.9") == nil)
+        #expect(Updater.newVersion(found: "1.0.8", currentVersion: "1.0.9") == nil)
+        #expect(Updater.newVersion(found: nil, currentVersion: "1.0.9") == nil)
+    }
+
+    @Test("The icon's dot shows for a waiting update, never while locked")
+    func updateDot() {
+        #expect(StatusItemController.showsUpdateDot(newVersion: "1.2.0", isLocked: false))
+        #expect(!StatusItemController.showsUpdateDot(newVersion: "1.2.0", isLocked: true))
+        #expect(!StatusItemController.showsUpdateDot(newVersion: nil, isLocked: false))
+    }
+
     @Test("Every state keeps the same short menu: one lock row, Settings, one update row, About, Quit",
           arguments: [false, true], [false, true])
     func menuNeverGrows(isLocked: Bool, updateReady: Bool) {

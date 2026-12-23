@@ -4,10 +4,16 @@
 #
 #   macos/scripts/release.sh 1.0.0             Dry run: checks the version, runs the tests, builds and
 #                                        packages into build/release/. Changes no files, publishes nothing.
-#   macos/scripts/release.sh 1.0.0 --publish   Also sets the version in the project, commits it, tags
+#   macos/scripts/release.sh 1.0.0 --publish --notes <file>
+#                                        Also sets the version in the project, commits it, tags
 #                                        v1.0.0, pushes, and creates the GitHub release with both files.
 #                                        The README's app size badge (the download size) is kept by hand;
 #                                        this never edits it.
+#
+# The notes file is what people see in the update window, in plain words. It needs one or both of:
+#   ## New features               * **Short title.** One sentence on what it does for them.
+#   ## Fixes and improvements     * One sentence.
+# GitHub's own list of changes is added below it on the release page. A dry run checks the file too.
 #
 # Only publish when the owner has asked for that exact version (see CLAUDE.md).
 set -euo pipefail
@@ -24,11 +30,25 @@ die() { print -u2 "release: $*"; exit 1 }
 
 VERSION=${1:-}
 PUBLISH=0
-case ${2:-} in
-  "") ;;
-  --publish) PUBLISH=1 ;;
-  *) die "unknown option '$2' (only --publish)" ;;
-esac
+NOTES=""
+(( $# )) && shift
+while (( $# )); do
+  case $1 in
+    --publish) PUBLISH=1 ;;
+    --notes)
+      [[ -f ${2:-} ]] || die "--notes needs a file"
+      NOTES=$(<"$2")
+      # At least one item under one of the two headings the update window reads.
+      print -r -- "$NOTES" | awk '
+        /^#/ { h = tolower($0); on = (h ~ /^#+ +(new features|fixes and improvements) *$/) }
+        on && /^ *[*+-] +[^ ]/ { found = 1 }
+        END { exit !found }' || die "the notes need a '## New features' or '## Fixes and improvements' list"
+      shift ;;
+    *) die "unknown option '$1' (only --publish and --notes <file>)" ;;
+  esac
+  shift
+done
+(( ! PUBLISH )) || [[ -n $NOTES ]] || die "publishing needs --notes <file>: what's new, in plain words"
 
 # MAJOR.MINOR.PATCH with no leading zeros. Pre-release suffixes (1.1.0-beta.1) aren't
 # accepted, because the in-app updater compares plain version numbers.
@@ -110,7 +130,7 @@ print "  download size $DOWNLOAD_SIZE MB (the README's app size badge)"
 
 if (( ! PUBLISH )); then
   print "Dry run: nothing was committed, tagged or published."
-  print "To publish: macos/scripts/release.sh $VERSION --publish"
+  print "To publish: macos/scripts/release.sh $VERSION --publish --notes <file>"
   exit 0
 fi
 
@@ -120,5 +140,5 @@ trap - EXIT
 git tag -a "v$VERSION" -m "Clearlock $VERSION"
 git push --quiet origin main "v$VERSION"
 gh release create "v$VERSION" "$DMG" "$ZIP" --repo "$REPO" --verify-tag \
-  --title "Clearlock $VERSION" --generate-notes
+  --title "Clearlock $VERSION" --notes "$NOTES" --generate-notes
 print "Published https://github.com/$REPO/releases/tag/v$VERSION"

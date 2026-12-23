@@ -275,13 +275,8 @@ final class Updater {
             alert.informativeText = "Clearlock \(currentVersion) is the latest version."
             alert.runModal()
         case .available(let release), .ready(let release, _):
-            alert.messageText = "Clearlock \(release.version) is available"
-            let notes = release.notes.count > 600 ? String(release.notes.prefix(600)) + "…" : release.notes
-            alert.informativeText = "You have \(currentVersion).\n\n\(notes)"
-            alert.addButton(withTitle: "Install and Relaunch")
-            alert.addButton(withTitle: "Later")
-            alert.addButton(withTitle: "Release Notes")
-            switch alert.runModal() {
+            let notes = await notesSinceInstalled(upTo: release)
+            switch Self.updateAlert(release, notes: notes, currentVersion: currentVersion).runModal() {
             case .alertFirstButtonReturn:
                 if case .available = state { await download(release) }
                 if case .ready = state { installAndRelaunch() } else { await checkFailedAlert() }
@@ -296,6 +291,61 @@ final class Updater {
             break
         }
     }
+
+    /// The notes of every release the user missed, newest first. The new release's own when the
+    /// others can't be read, so the window always opens.
+    private func notesSinceInstalled(upTo release: Release) async -> [String] {
+        guard let repository else { return [release.notes] }
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases?per_page=50")!)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("Clearlock/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        request.timeoutInterval = 8
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              Self.checkFailure(response as? HTTPURLResponse) == nil,
+              let notes = try? Self.notes(in: data, after: currentVersion, upTo: release.version), !notes.isEmpty else {
+            return [release.notes]
+        }
+        return notes
+    }
+
+    /// Reads GitHub's list of releases. Windows releases (tags "windows-v…"), drafts and
+    /// pre-releases don't count.
+    static func notes(in data: Data, after current: String, upTo newest: String) throws -> [String] {
+        try JSONDecoder().decode([GitHubRelease].self, from: data)
+            .filter { $0.draft != true && $0.prerelease != true }
+            .compactMap { release in
+                release.tagName.wholeMatch(of: #/[vV]?(\d+\.\d+\.\d+)/#).map { (version: String($0.1), notes: release.body ?? "") }
+            }
+            .filter { isVersion($0.version, newerThan: current) && !isVersion($0.version, newerThan: newest) }
+            .sorted { isVersion($0.version, newerThan: $1.version) }
+            .map(\.notes)
+    }
+
+    /// What the update brings and what to do about it. Releases without the two lists show
+    /// their notes as they are.
+    static func updateAlert(_ release: Release, notes: [String], currentVersion: String) -> NSAlert {
+        let alert = NSAlert()
+        let new = WhatsNew(notes: notes)
+        alert.messageText = "What’s new in Clearlock \(release.version)"
+        alert.informativeText = "You have \(currentVersion)."
+        alert.accessoryView = new.isEmpty ? ReleaseNotes.view(release.notes) : new.view()
+        if alert.accessoryView == nil { alert.messageText = "Clearlock \(release.version) is available" }
+        alert.addButton(withTitle: "Install and Relaunch")
+        alert.addButton(withTitle: "Later")
+        alert.addButton(withTitle: "Release Notes")
+        return alert
+    }
+
+    #if DEBUG
+    /// Shows the update window with these notes, a "=====" line between releases; its buttons only close it.
+    func debugShowUpdateWindow(notes: String) {
+        let page = URL(string: "https://github.com/farhan2077/clearlock/releases")!
+        let all = notes.components(separatedBy: "\n=====\n")
+        let release = Release(version: "9.9.9", notes: all[0], page: page, asset: page, size: 0)
+        NSApp.activate()
+        Self.updateAlert(release, notes: all, currentVersion: currentVersion).runModal()
+    }
+    #endif
 
     private func checkFailedAlert() async {
         guard case .failed(let message) = state else { return }
@@ -339,6 +389,8 @@ final class Updater {
         let body: String?
         let htmlURL: URL
         let assets: [Asset]
-        enum CodingKeys: String, CodingKey { case tagName = "tag_name", body, htmlURL = "html_url", assets }
+        let draft: Bool?
+        let prerelease: Bool?
+        enum CodingKeys: String, CodingKey { case draft, prerelease, tagName = "tag_name", body, htmlURL = "html_url", assets }
     }
 }

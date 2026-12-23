@@ -7,6 +7,7 @@
 #   macos/scripts/debug-lock.sh cardtest <file>     Build an invisible pill, open the password field and
 #                                             record whether the pill or fingerprint moved (no lock)
 #   macos/scripts/debug-lock.sh update <version|none>   Pretend a new version was found, or clear it
+#   macos/scripts/debug-lock.sh updatewindow <file>         Show the update window with these release notes
 set -euo pipefail
 # Only Clearlock Dev has these hooks; its notification names start with its bundle ID.
 PREFIX=com.farhan2077.clearlock.dev.debug
@@ -17,6 +18,7 @@ case $ACTION in
   status) NAME="$PREFIX.status"; OBJECT=${2:?file required} ;;
   cardtest) NAME="$PREFIX.cardtest"; OBJECT=${2:?file required} ;;
   update) NAME="$PREFIX.update"; OBJECT=${2:?version or none required} ;;
+  updatewindow) NAME="$PREFIX.updatewindow"; OBJECT=${2:?notes file required} ;;
   menutest) NAME="$PREFIX.menutest"; OBJECT=${2:?file required} ;;
   *) NAME="$PREFIX.window"; OBJECT=$ACTION ;;
 esac

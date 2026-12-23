@@ -103,6 +103,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let version = note.object as? String
             MainActor.assumeIsolated { Preferences.shared.foundVersion = version == "none" ? nil : version }
         }
+        center.addObserver(forName: Notification.Name(AppVariant.current.debugNotificationPrefix + "updatewindow"), object: nil, queue: .main) { note in
+            guard let path = note.object as? String, let notes = try? String(contentsOfFile: path, encoding: .utf8) else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { Updater.shared.debugShowUpdateWindow(notes: notes) } }
+        }
         // Clicks the real menu bar icon and chooses Settings… with the keyboard, like a person,
         // then writes what happened to the Settings window. Needs Accessibility to post events.
         center.addObserver(forName: Notification.Name(AppVariant.current.debugNotificationPrefix + "menutest"), object: nil, queue: .main) { [weak self] note in

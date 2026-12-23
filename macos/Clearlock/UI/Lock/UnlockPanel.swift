@@ -31,6 +31,8 @@ final class UnlockPanel: NSPanel {
     private var authContext: LAContext?
     private var isEvaluating = false
     private var touchIDLockedOut = false
+    /// How many times in a row the system cancelled Touch ID without the pill losing focus.
+    private var touchIDCancellations = 0
     private var isVerifying = false
     private var throttleTimer: Timer?
     private var throttleUntil = Date.distantPast
@@ -72,6 +74,9 @@ final class UnlockPanel: NSPanel {
         options.touchIDAvailable && !touchIDLockedOut
     }
 
+    /// True while the pill is waiting for a finger.
+    var isTouchIDReady: Bool { isEvaluating }
+
     var isPasswordVisible: Bool { !passwordRow.isHidden }
     /// The pill's opacity. It's always fully shown while locked; there's no hidden mode.
     var cardOpacity: CGFloat { card.alphaValue }
@@ -98,7 +103,22 @@ final class UnlockPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
+    /// Agents' keystrokes never reach the pill. The shield normally forwards them, but it can't
+    /// see any while a password field (the pill's, or a system prompt's) has focus.
+    private func handOffAgentKey(_ event: NSEvent) -> Bool {
+        guard event.type == .keyDown || event.type == .keyUp, let shield = controller?.shield,
+              let key = event.cgEvent, shield.isFromAgent(key) else { return false }
+        shield.forwardToAgentApp(key)
+        return true
+    }
+
+    /// ⌘ shortcuts arrive here before `sendEvent`.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        handOffAgentKey(event) || super.performKeyEquivalent(with: event)
+    }
+
     override func sendEvent(_ event: NSEvent) {
+        if handOffAgentKey(event) { return }
         switch event.type {
         case .keyDown where passwordRow.isHidden:
             // While only Touch ID is showing, typing does nothing: the password field opens
@@ -122,6 +142,7 @@ final class UnlockPanel: NSPanel {
 
     override func becomeKey() {
         super.becomeKey()
+        touchIDCancellations = 0
         armTouchID()
         if !passwordRow.isHidden { focusPasswordField() }
     }
@@ -288,14 +309,22 @@ final class UnlockPanel: NSPanel {
             do {
                 try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
                                                  localizedReason: "unlock this Mac")
-                self?.isEvaluating = false
-                self?.controller?.touchIDSucceeded()
+                // A request that was replaced or taken back no longer counts.
+                guard let self, self.authContext === context else { return }
+                self.isEvaluating = false
+                self.controller?.touchIDSucceeded()
             } catch {
-                guard let self else { return }
+                guard let self, self.authContext === context else { return }
                 self.isEvaluating = false
                 self.handleTouchIDError(error as? LAError)
             }
         }
+    }
+
+    /// Whether the pill asks for Touch ID again after a request ended. Only when the system took
+    /// it away, and at most 5 times in a row, so two apps can't keep cancelling each other.
+    static func asksAgain(after code: LAError.Code?, cancellations: Int) -> Bool {
+        code == .systemCancel && cancellations <= 5
     }
 
     /// What happens when Touch ID fails. Internal so tests can feed it errors without a finger.
@@ -316,8 +345,16 @@ final class UnlockPanel: NSPanel {
             setPasswordVisible(true)
             showFeedback(.touchIDLocked)
         default:
-            // Cancelled because the card lost focus, or similar: re-armed when it's focused again.
-            break
+            // Another app's Touch ID prompt cancels the pill's request, and the pill may keep focus
+            // the whole time, so ask again. If the card lost focus, `becomeKey` asks instead.
+            touchIDCancellations += 1
+            guard Self.asksAgain(after: error?.code, cancellations: touchIDCancellations) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.isVisible, self.isKeyWindow else { return }
+                    self.armTouchID()
+                }
+            }
         }
     }
 

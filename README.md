@@ -25,13 +25,13 @@ Like a glass case: everything stays visible, but nothing can be touched.
 
 - **Lock in one keystroke.** Press ⇧⌘L, or choose Lock Now from the menu bar. You can change the shortcut.
 - **Unlock with Touch ID or your password.** A small glass pill shows the fingerprint; double-click it to type your login password instead. Typing alone does nothing, and the password field closes again if left unused. If a system prompt opens while locked, unlock as usual, then answer it.
-- **Your agents keep working.** Only your keyboard, mouse and trackpad are blocked. Apps, scripts and AI agents carry on as normal.
-- **Stays awake.** Your Mac and its display don't go to sleep while Clearlock is running.
+- **Your agents keep working.** Only your keyboard, mouse and trackpad are blocked, media keys and gestures included. Apps, scripts and AI agents carry on as normal.
+- **Stays awake.** Your Mac and its display don't go to sleep while Clearlock is running. It can open at login.
 - **Nobody gets around it.** App switching, Force Quit and Log Out are disabled while locked, and repeated wrong guesses have to wait. You're told about every failed attempt after you unlock.
 - **Make it yours.** Choose where the unlock pill sits and how big it is, how much the screen dims, and the color of the menu bar lock.
-- **Keeps running with the lid closed** (optional), only when plugged in if you like.
+- **Keeps running with the lid closed** while locked (optional), only when plugged in if you like. Turning it on needs an administrator password once.
 - **Light on your Mac.** No CPU use while idle. A built-in Diagnostics window shows exactly what it costs.
-- **Updates itself** from GitHub Releases.
+- **Easy to update.** Choose **Check for Updates…** from the menu bar, and Clearlock downloads the new version, checks its signature and installs it.
 
 ## Install
 
@@ -55,7 +55,11 @@ Quit Clearlock and move it to the Trash. If you turned on "Keep running with the
 sudo rm /etc/sudoers.d/clearlock
 ```
 
-To forget your settings too, delete `~/.config/clearlock`.
+To forget your settings too:
+
+```bash
+defaults delete com.farhan2077.clearlock; rm -r ~/.config/clearlock
+```
 
 ## Building from source
 

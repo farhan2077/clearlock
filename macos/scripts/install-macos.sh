@@ -3,7 +3,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/farhan2077/clearlock/main/macos/scripts/install-macos.sh | bash
 #
-# It never replaces an installed copy (Clearlock updates itself), never asks for an administrator
+# It never replaces an installed copy (Clearlock has its own updater), never asks for an administrator
 # password, and only installs an app signed with Clearlock's own certificate. Accessibility still
 # has to be allowed by hand; macOS doesn't let any script do that.
 set -euo pipefail
@@ -22,7 +22,7 @@ main() {
   [[ $(uname) == Darwin ]] || die "it only runs on a Mac."
   (( $(sw_vers -productVersion | cut -d. -f1) >= 26 )) || die "it needs macOS 26 or later."
   if [[ -e $app ]]; then
-    echo "Clearlock is already installed. It updates itself: menu bar icon > Check for Updates…"
+    echo "Clearlock is already installed. To update it, choose Check for Updates… from its menu bar icon."
     exit 0
   fi
   [[ -d $dest && -w $dest ]] || die "you can't write to $dest. Use an administrator account, or the download at $REPO/releases/latest."

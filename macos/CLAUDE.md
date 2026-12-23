@@ -87,7 +87,12 @@ Debug builds are **Clearlock Dev** (`AppVariant`, picked by the bundle ID the bu
   2. `macos/scripts/release.sh <version> --publish` also needs a clean `main` in sync with GitHub. It sets the version in the project, commits it as "Release <version>", creates the annotated tag `v<version>`, pushes both, and runs `gh release create` with the two files and generated notes. If anything fails before the commit, the version change is undone.
   - **The README's "app size" badge shows the download size** (the `.dmg`, in decimal MB as GitHub and Finder show it) and is set by hand (the owner's decisions). The release script never edits the README; it prints the download size so the badge can be checked.
   - Installed copies find a new release within a day, or right away from Check for Updates….
-  - The updater downloads without quarantining the file and checks the signature itself, so "Open Anyway" is only ever needed for the first install.
+  - The updater downloads without quarantining the file and checks the signature itself, so "Open Anyway" is only ever needed for the first install, and not at all with the install script.
+- **Install script:** `macos/scripts/install-macos.sh`, run with the `curl … | bash` line in the README, is the second way to install; the `.dmg` stays the main one. It installs the latest release's `.zip` into `/Applications` and opens it. Files fetched with `curl` aren't quarantined, so there's no "Open Anyway".
+  - **It can't allow Accessibility.** macOS only lets the person at the Mac do that, so the welcome guide still asks.
+  - It only installs an app that satisfies Clearlock's designated requirement (bundle ID and certificate, written into the script), never replaces an installed copy, and never uses `sudo`.
+  - People run it straight from `main`, so a pushed change is live at once, without a release. Never move or rename it.
+  - Not unit-tested. After changing it, run it with `CLEARLOCK_INSTALL_DIR=<empty folder> CLEARLOCK_NO_OPEN=1`: a fresh install, a second run, a wrong bundle ID in the requirement, and an unwritable folder.
 - **Not unit-tested:** the release script (it's shell, and tests can't read the project folder). After changing it, check bad versions are refused and run a dry run, then mount the DMG with `-nobrowse` and check its contents, version and signature.
 - **Releases and pushing need the owner's specific instruction, every time** (the full rule is in the root `CLAUDE.md`). A dry run (`macos/scripts/release.sh <version>` without `--publish`), building locally and running tests are fine anytime.
 

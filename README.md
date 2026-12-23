@@ -39,6 +39,12 @@ Like a glass case: everything stays visible, but nothing can be touched.
 2. Open it. macOS will warn that it can't check the app, because Clearlock isn't notarized. Go to **System Settings › Privacy & Security** and click **Open Anyway**. You only need to do this once.
 3. Allow **Accessibility** when asked. Clearlock needs it to lock: it's how your keyboard and mouse are blocked while agents get through.
 
+Or paste this into Terminal. It does steps 1 and 2 for you, with no warning; you only allow Accessibility.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/farhan2077/clearlock/main/macos/scripts/install-macos.sh | bash
+```
+
 Requires macOS 26 or later.
 
 ## Uninstall

@@ -122,6 +122,20 @@ final class InputShield {
         }
     }
 
+    /// Whether a key press that reached the unlock card came from an agent. While any password
+    /// field has focus, macOS hides keystrokes from event taps, so the card has to check itself.
+    func isFromAgent(_ event: CGEvent) -> Bool {
+        Self.isAutomation(sourcePID: pid_t(truncatingIfNeeded: event.getIntegerValueField(.eventSourceUnixProcessID)),
+                          ownPID: ownPID, windowServerPID: windowServerPID)
+    }
+
+    /// Delivers an agent's keystroke to the agent's app instead of the unlock card.
+    func forwardToAgentApp(_ event: CGEvent) {
+        guard let target = automationKeyTarget(), let copy = event.copy() else { return }
+        copy.setIntegerValueField(.eventSourceUserData, value: Self.forwardedMarker)
+        copy.postToPid(target)
+    }
+
     // MARK: Decisions (pure, so they can be unit tested)
 
     enum Decision: Equatable {

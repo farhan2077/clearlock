@@ -180,15 +180,37 @@ final class LockController {
     /// Only checked when locking, so it costs nothing while idle. Reading levels and owners
     /// needs no Screen Recording permission.
     private static func otherCopyWindowLevels() -> [Int] {
-        let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: AppVariant.current.other.bundleID)
+        windowLevels(ofApps: [AppVariant.current.other.bundleID])
+    }
+
+    /// Levels of these apps' on-screen windows.
+    private static func windowLevels(ofApps bundleIDs: Set<String>) -> [Int] {
+        windows(ofApps: bundleIDs).map(\.level)
+    }
+
+    /// These apps' on-screen windows, front to back.
+    private static func windows(ofApps bundleIDs: Set<String>) -> [(pid: pid_t, level: Int)] {
+        let pids = Set(bundleIDs.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
             .map(\.processIdentifier))
         guard !pids.isEmpty,
               let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]
         else { return [] }
         return windows.compactMap { info in
             guard let pid = info[kCGWindowOwnerPID as String] as? pid_t, pids.contains(pid) else { return nil }
-            return info[kCGWindowLayer as String] as? Int
+            return (info[kCGWindowLayer as String] as? Int).map { (pid, $0) }
         }
+    }
+
+    /// The processes that show the system's prompts: admin password and keychain prompts, the
+    /// Touch ID sheet macOS shows for other apps, and privacy prompts.
+    static let promptBundleIDs: Set<String> = [
+        "com.apple.SecurityAgent", "com.apple.LocalAuthentication.UIAgent", "com.apple.UserNotificationCenter",
+    ]
+
+    /// What gets focus after unlocking: an open prompt, even one that never came to the front
+    /// because the pill's password field was open, or else the app the agents were using.
+    static func focusAfterUnlock(openPrompt: pid_t?, agentApp: pid_t?) -> pid_t? {
+        openPrompt ?? agentApp
     }
 
     /// The mode a new lock starts in: always the shield. Without it (no Accessibility) there's
@@ -264,6 +286,11 @@ final class LockController {
         overlays.forEach { $0.orderOut(nil) }
         overlays = []
         overlayCount = 0
+        // A prompt that opened while locked gets focus, ready to answer. Otherwise it's whatever
+        // is in front, or the app from lock time if nothing is.
+        let nextApp = Self.focusAfterUnlock(openPrompt: Self.windows(ofApps: Self.promptBundleIDs).first?.pid,
+                                            agentApp: agentAppPID())
+            .flatMap(NSRunningApplication.init(processIdentifier:))
         panel?.tearDown()
         panel?.orderOut(nil)
         panel = nil
@@ -281,9 +308,9 @@ final class LockController {
         LidSleepManager.shared.release()
         ActivityLog.shared.add("lock.open.fill", "Unlocked with \(method) after \(Self.durationString(since: start))")
 
-        if let previousApp, !previousApp.isTerminated {
-            NSApp.yieldActivation(to: previousApp)
-            previousApp.activate(from: .current)
+        if let nextApp, !nextApp.isTerminated {
+            NSApp.yieldActivation(to: nextApp)
+            nextApp.activate(from: .current)
         }
         previousApp = nil
         if let lastSession, Self.reportsFailures(lastSession) { showFailedAttemptsAlert(lastSession) }
@@ -294,7 +321,7 @@ final class LockController {
     func debugShowPassword() { panel?.debugShowPassword() }
 
     var debugStatus: String {
-        "locked=\(isLocked) mode=\(mode.title) cardKey=\(panel?.isKeyWindow ?? false) appActive=\(NSApp.isActive) "
+        "locked=\(isLocked) mode=\(mode.title) cardKey=\(panel?.isKeyWindow ?? false) touchID=\(panel?.isTouchIDReady ?? false) appActive=\(NSApp.isActive) "
             + "frontmost=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "-") shield=\(shield.isRunning) "
             + "cardTop=\(Int(panel?.frame.maxY ?? 0)) cardBottom=\(Int(panel?.frame.minY ?? 0))\n"
             + ActivityLog.shared.entries.prefix(6).map { "  \($0.date.formatted(date: .omitted, time: .standard)) \($0.text)" }

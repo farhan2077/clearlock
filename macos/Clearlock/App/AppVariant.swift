@@ -59,6 +59,14 @@ enum AppVariant: Equatable {
     /// The other copy, which may be running at the same time.
     var other: AppVariant { self == .dev ? .release : .dev }
 
+    var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty }
+
+    /// Whether this copy locks when its lock shortcut is pressed. macOS sends one press to every app
+    /// that registered the shortcut, so with both copies running, both locked within milliseconds
+    /// (too close for `LockController.isLockedByOtherCopy` to notice) and fought over keyboard focus
+    /// and Touch ID. Dev leaves the shortcut to the release while the release runs.
+    func answersLockShortcut(otherCopyRunning: Bool) -> Bool { self == .release || !otherCopyRunning }
+
     /// Prefix of the Debug-only Terminal hooks' notification names (`scripts/debug-lock.sh`).
     var debugNotificationPrefix: String { bundleID + ".debug." }
 }

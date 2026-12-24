@@ -52,6 +52,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func registerHotKeys() {
         let prefs = Preferences.shared
         HotKeyCenter.shared.register(.lock, shortcut: prefs.lockShortcut) {
+            let variant = AppVariant.current
+            guard variant.answersLockShortcut(otherCopyRunning: variant.other.isRunning) else {
+                ActivityLog.shared.add("lock.slash", "Shortcut left to \(variant.other.displayName), which is running")
+                return
+            }
             LockController.shared.toggle(source: "shortcut")
         }
     }

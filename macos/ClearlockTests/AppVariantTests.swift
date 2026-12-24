@@ -88,6 +88,16 @@ struct AppVariantTests {
         #expect(AppVariant.dev.other == .release)
     }
 
+    @Test("One press of the shared shortcut never locks both copies, and always locks one")
+    func shortcutLocksOneCopy() {
+        // Both running: exactly one answers, and it's the release.
+        #expect(AppVariant.release.answersLockShortcut(otherCopyRunning: true))
+        #expect(!AppVariant.dev.answersLockShortcut(otherCopyRunning: true))
+        // Alone, each copy answers its own shortcut.
+        #expect(AppVariant.release.answersLockShortcut(otherCopyRunning: false))
+        #expect(AppVariant.dev.answersLockShortcut(otherCopyRunning: false))
+    }
+
     @Test("A copy doesn't lock while the other copy's lock overlay or card is on screen")
     func neverTwoLocksAtOnce() {
         let overlay = NSWindow.Level.screenSaver.rawValue

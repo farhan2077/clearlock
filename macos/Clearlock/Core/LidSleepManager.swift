@@ -96,6 +96,10 @@ final class LidSleepManager {
         return type == kIOPMACPowerKey
     }
 
+    /// Shown when the installed helper can't change lid sleep. Settings has no button to remove the
+    /// helper, and only sets it up again once its file is gone, so the file is removed by hand.
+    static let helperFailure = "The lid-closed helper isn’t working. In Terminal, run “sudo rm \(rulePath)”. Then reopen Settings and turn “Keep running with the lid closed” off and on again."
+
     // MARK: Private
 
     private func setEngaged(_ value: Bool) {
@@ -118,7 +122,7 @@ final class LidSleepManager {
             return false
         }
         if process.terminationStatus != 0 {
-            lastError = "The lid-closed helper isn’t working. Remove and set it up again in Settings."
+            lastError = Self.helperFailure
             return false
         }
         lastError = nil

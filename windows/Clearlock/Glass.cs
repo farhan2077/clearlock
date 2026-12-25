@@ -35,8 +35,11 @@ internal sealed unsafe class Glass : LockLayer
         pill.Size = new Vector2(pillArea.Width, pillArea.Height);
         restX = pillArea.Left - frame.Left;
         pill.Offset = new Vector3(restX, pillArea.Top - frame.Top, 0);
-        var radius = new Vector2(pillArea.Height / 2f);
-        pill.Clip = compositor.CreateRectangleClip(0, 0, pillArea.Width, pillArea.Height, radius, radius, radius, radius);
+        // Not CreateRectangleClip, which Windows 10 doesn't have.
+        var shape = compositor.CreateRoundedRectangleGeometry();
+        shape.Size = pill.Size;
+        shape.CornerRadius = new Vector2(pillArea.Height / 2f);
+        pill.Clip = compositor.CreateGeometricClip(shape);
 
         var transparent = Theme.Transparency;
         if (transparent) Add(compositor.CreateHostBackdropBrush());

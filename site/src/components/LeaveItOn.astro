@@ -35,8 +35,9 @@ const jobs = [
       <div class="desk"></div>
       <div class="rig">
         <div class="shadow"></div>
-        <div class="lamp" style={`background-image:url("${lamp.src}")`}></div>
+        <i class="under cat-under"></i><i class="under lamp-under"></i>
         <div class="glow"></div>
+        <div class="lamp" style={`background-image:url("${lamp.src}")`}></div>
         <Image class="laptop" src={laptop} alt="" widths={[480, 800, 1200, 1700]} sizes="(max-width: 900px) 84vw, 46vw" />
         <div class="display desktop">
           <i class="night-wall"></i>
@@ -120,9 +121,13 @@ const jobs = [
   .rig { position: absolute; left: 50%; bottom: var(--gap); width: var(--L); aspect-ratio: 2136 / 1920; transform: translateX(-50%); }
   .rig > :global(.laptop) { position: absolute; inset: 0; width: 100%; height: 100%; }
   .shadow { position: absolute; inset: auto -4% -4%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, #46022f73, #46022f00); }
+  .under { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #46022f80, #46022f00); }
+  .cat-under { width: 38%; height: 9%; left: -30%; bottom: -1.5%; }
+  .lamp-under { width: 32%; height: 11%; left: 104%; bottom: 10.5%; }
+  .night .under, .night .shadow { background: radial-gradient(closest-side, #12030e, #12030e00); }
   .lamp { position: absolute; width: 36%; left: 101%; bottom: 13%; aspect-ratio: 560 / 860; background-size: 200% 100%; }
   .night .lamp { background-position-x: 100%; }
-  .glow { position: absolute; width: 74%; aspect-ratio: 1; left: 72%; bottom: 7%; border-radius: 50%; background: radial-gradient(closest-side, #ffe9a075, #ffe9a000); opacity: 0; transition: opacity 0.5s 0.35s; pointer-events: none; }
+  .glow { position: absolute; width: 78%; aspect-ratio: 1; left: 66%; bottom: 3%; border-radius: 50%; background: radial-gradient(closest-side, #ffe9a075, #ffe9a000); opacity: 0; transition: opacity 0.5s 0.35s; pointer-events: none; }
   .night .glow { opacity: 1; }
 
   .cat { position: absolute; transform-origin: 50% 100%; transition: opacity 0.18s, transform 0.4s cubic-bezier(0.3, 1.5, 0.6, 1); }
@@ -181,7 +186,8 @@ const jobs = [
     .rig { left: 53%; }
     .window { width: calc(var(--L) * 0.52); left: calc(53% - var(--L) * 0.5); bottom: calc(var(--gap) + var(--L) * 0.8); }
     .clock { width: calc(var(--L) * 0.27); left: calc(53% + var(--L) * 0.17); bottom: calc(var(--gap) + var(--L) * 1.02); }
-    .lamp, .glow { display: none; }
+    .lamp, .glow, .lamp-under { display: none; }
+    .cat-under { left: -11%; bottom: -10%; }
     .awake { left: -11%; bottom: -8%; }
     .asleep { left: -12%; bottom: -9%; }
   }

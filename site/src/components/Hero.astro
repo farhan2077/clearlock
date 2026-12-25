@@ -1,0 +1,83 @@
+---
+import Mark from '../../../icons/mark.svg';
+import Stage from './Stage.astro';
+
+const repo = 'https://github.com/farhan2077/clearlock';
+---
+<section class="hero">
+  <header>
+    <span class="logo"><Mark aria-hidden="true" />Clearlock</span>
+    <a href={repo}>GitHub</a>
+  </header>
+  <div class="copy">
+    <h1>Kids. Cats. Coworkers. All&nbsp;blocked.</h1>
+    <p class="lead">Clearlock locks your Mac without stopping it. Whatever’s on keeps going, and only you can touch it.</p>
+    <p class="get">
+      <a class="button" href={`${repo}/releases/latest`}>Download for Mac</a>
+      <a class="other" href={`${repo}/releases?q=windows-v`}>Windows preview</a>
+    </p>
+  </div>
+  <Stage />
+</section>
+
+<style>
+  /* Exactly one screen, whatever the screen. The copy takes what it needs and the stage gets the rest. */
+  .hero {
+    --side: clamp(20px, 4.4vw, 80px);
+    position: relative;
+    isolation: isolate;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 41fr) minmax(0, 59fr);
+  }
+  header {
+    grid-area: 1 / 1 / 2 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: clamp(12px, 3svh, 28px) var(--side) 0;
+    z-index: 2;
+  }
+  header a { color: inherit; font-weight: 600; font-size: 1.0625rem; text-decoration: none; padding: 8px 0; }
+  header a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.375rem; }
+  .logo :global(svg) { width: 36px; height: 36px; }
+  .copy { grid-row: 2; align-self: center; padding: 0 0 6svh var(--side); z-index: 1; }
+  h1 {
+    font-size: min(6.1vw, 13svh, 112px);
+    line-height: 0.96;
+    letter-spacing: -0.022em;
+    font-weight: 850;
+  }
+  .lead { font-size: clamp(1.0625rem, min(1.55vw, 3svh), 1.8rem); line-height: 1.38; max-width: 31ch; margin: 1.1em 0 1.45em; }
+  .get { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
+  .button {
+    background: var(--lime);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: clamp(1.0625rem, 1.4vw, 1.5rem);
+    text-decoration: none;
+    padding: 0.8em 1.35em;
+    border-radius: 16px;
+    box-shadow: 0 6px 0 var(--lime-edge);
+    transition: transform 80ms, box-shadow 80ms;
+  }
+  .button:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--lime-edge); }
+  .other { color: inherit; font-size: clamp(1.0625rem, 1.15vw, 1.3125rem); font-weight: 600; text-underline-offset: 4px; text-decoration-thickness: 1.5px; padding: 8px 0; }
+
+  @media (max-width: 900px) and (orientation: portrait) {
+    .hero { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+    .copy { grid-row: 2; padding: clamp(10px, 2.6svh, 28px) var(--side) 0; }
+    h1 { font-size: min(12.8vw, 7.4svh); }
+    .lead { font-size: clamp(1rem, 2.2svh, 1.1875rem); margin: 0.7em 0 0.95em; max-width: 36ch; }
+    .button { padding: 0.68em 1.15em; }
+  }
+  @media (max-height: 460px) and (orientation: landscape) {
+    .copy { padding-bottom: 3svh; }
+    .lead { font-size: 0.9375rem; margin: 0.7em 0 0.9em; }
+    .button { font-size: 1rem; padding: 0.6em 1em; }
+    .other { font-size: 0.9375rem; }
+  }
+</style>

@@ -1,0 +1,203 @@
+---
+// "Leave it on": an afternoon passes as you scroll, and everything on the Mac finishes by itself.
+import { Image } from 'astro:assets';
+import laptop from '../assets/art/laptop.webp';
+import cat from '../assets/art/cat.webp';
+import sleeper from '../assets/art/sleeper.webp';
+import windowFrame from '../assets/art/window.webp';
+import clock from '../assets/art/clock.webp';
+import lamp from '../assets/art/lamp.webp';
+
+// Each job starts at `from` percent and is done when the scroll reaches `end` (0 to 1)
+const jobs = [
+  { name: 'Family videos', doing: 'Downloading', done: 'Downloaded', from: 22, end: 0.42 },
+  { name: 'Game update', doing: 'Installing', done: 'Ready to play', from: 8, end: 0.64 },
+  { name: 'AI agent', doing: 'Writing your report', done: 'Report’s ready', from: 3, end: 0.84 },
+];
+---
+<section class="leave" id="leave">
+  <div class="view">
+    <div class="copy">
+      <h2>Go. It’ll be done when you’re back.</h2>
+      <p>Movies keep playing, downloads finish, and your Mac won’t fall asleep halfway.</p>
+    </div>
+    <div class="scene" role="img" aria-label="A laptop left on a desk from afternoon until night. The download, the game update and the AI agent’s report all finish, and the cat falls asleep next to it.">
+      <div class="room">
+        <div class="window">
+          <div class="sky"><i class="dusk"></i><i class="dark"></i><i class="stars"></i><i class="sun"></i><i class="moon"></i><i class="hill"></i></div>
+          <Image src={windowFrame} alt="" widths={[300, 560, 800]} sizes="(max-width: 900px) 45vw, 25vw" />
+        </div>
+        <div class="clock">
+          <Image src={clock} alt="" widths={[140, 280, 420]} sizes="15vw" />
+          <i class="hour"></i><i class="minute"></i><i class="cap"></i>
+        </div>
+      </div>
+      <div class="desk"></div>
+      <div class="rig">
+        <div class="shadow"></div>
+        <div class="lamp" style={`background-image:url("${lamp.src}")`}></div>
+        <div class="glow"></div>
+        <Image class="laptop" src={laptop} alt="" widths={[480, 800, 1200, 1700]} sizes="(max-width: 900px) 84vw, 46vw" />
+        <div class="display desktop">
+          <i class="night-wall"></i>
+          <div class="bar"><span id="time">2:00 PM</span></div>
+          <div class="pill"><svg viewBox="0 0 40 40"><path d="M7.6 11.7A15.2 15.2 0 0 1 32.4 11.7M9.6 28.4V20.5a10.4 10.4 0 0 1 20.8 0v3.2c0 3-.4 5.7-1.2 8.2M12.8 34c1-2.7 1.6-5.6 1.6-8.8v-4.7a5.6 5.6 0 0 1 11.2 0v4.2c0 4.2-.8 8-2.3 11.3M20 20.8v4.6c0 4-.8 7.7-2.3 11" /></svg>Locked by Clearlock</div>
+          <div class="jobs">
+            {jobs.map((job) => (
+              <div class="job" data-from={job.from} data-end={job.end} data-doing={job.doing} data-done={job.done}>
+                <b>{job.name}</b><span>{job.doing}</span><u><i style={`transform:scaleX(${job.from / 100})`}></i></u>
+                <svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" /><path d="M7 12.4l3.4 3.4L17 9" /></svg>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="cat awake" style={`background-image:url("${cat.src}")`}></div>
+        <div class="cat asleep"><Image src={sleeper} alt="" widths={[300, 560, 840]} sizes="(max-width: 900px) 34vw, 20vw" /><span>z</span><span>z</span><span>z</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .leave {
+    --p: 0; /* how much of the day has passed, set by the script */
+    height: 260vh;
+    height: 260svh;
+    background: #f8b9e4;
+    color: #46022f;
+    transition: background-color 0.9s, color 0.9s;
+  }
+  .leave.night { background: #4a1636; color: #f8b9e4; }
+  .view {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .copy { text-align: center; padding: clamp(24px, 7svh, 76px) 20px 0; z-index: 2; }
+  h2 { margin: 0 auto; font-size: min(5vw, 9.4svh, 88px); line-height: 1; letter-spacing: -0.022em; font-weight: 850; text-wrap: balance; max-width: 18ch; }
+  .copy p { font-size: clamp(1.0625rem, min(1.55vw, 3svh), 1.7rem); line-height: 1.38; max-width: 44ch; margin: 0.75em auto 0; text-wrap: balance; }
+
+  .scene { position: relative; container-type: size; }
+  .room, .rig { --L: min(47cqw, 96cqh); --gap: 5cqh; }
+  .desk {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(min(47cqw, 96cqh) * 0.3 + 5cqh);
+    background: #f09fd5;
+    transition: background-color 0.9s;
+  }
+  .night .desk { background: #34102a; }
+
+  /* On the wall */
+  .window { position: absolute; width: calc(var(--L) * 0.5); left: calc(50% - var(--L) * 1.03); bottom: calc(var(--gap) + var(--L) * 0.36); }
+  .window :global(img), .clock :global(img), .asleep :global(img) { display: block; width: 100%; height: auto; position: relative; }
+  .sky { position: absolute; inset: 7% 14% 14%; overflow: hidden; background: linear-gradient(#69bdf3, #d3effc); }
+  .sky i { position: absolute; }
+  .dusk, .dark, .stars { inset: 0; }
+  .dusk { background: linear-gradient(#5a4fa8, #f2788f 55%, #ffc46b); opacity: clamp(0, calc((var(--p) - 0.18) * 4), 1); }
+  .dark { background: linear-gradient(#0a1338, #263a86); opacity: clamp(0, calc((var(--p) - 0.5) * 4.5), 1); }
+  .stars {
+    opacity: clamp(0, calc((var(--p) - 0.66) * 5), 1);
+    background: radial-gradient(circle at 18% 22%, #fff 0 1.2px, #fff0 1.8px), radial-gradient(circle at 36% 12%, #fff 0 1px, #fff0 1.6px), radial-gradient(circle at 30% 44%, #fff 0 1px, #fff0 1.6px), radial-gradient(circle at 62% 36%, #fff 0 1.2px, #fff0 1.8px), radial-gradient(circle at 90% 14%, #fff 0 1px, #fff0 1.6px), radial-gradient(circle at 84% 52%, #fff 0 1px, #fff0 1.6px), radial-gradient(circle at 10% 60%, #fff 0 1px, #fff0 1.6px);
+  }
+  .sun { width: 26%; aspect-ratio: 1; border-radius: 50%; left: 18%; top: calc(10% + var(--p) * 175%); background: radial-gradient(circle at 35% 30%, #fff3b4, #ffcb3d 72%); }
+  .moon { width: 21%; aspect-ratio: 1; border-radius: 50%; right: 15%; top: calc(86% - clamp(0, (var(--p) - 0.5) * 2, 1) * 70%); opacity: clamp(0, calc((var(--p) - 0.5) * 6), 1); background: radial-gradient(circle at 62% 66%, #d9d3bd 0 9%, #0000 10%), radial-gradient(circle at 34% 58%, #ddd7c2 0 12%, #0000 13%), radial-gradient(circle at 40% 32%, #fffdf2, #efe8d0 75%); }
+  .hill { left: -20%; right: -20%; bottom: -22%; height: 46%; border-radius: 50% 50% 0 0; background: #4fae78; }
+  .night .hill { background: #16294f; }
+  .hill, .night .hill { transition: background-color 0.9s; }
+
+  .clock { position: absolute; width: calc(var(--L) * 0.25); left: calc(50% + var(--L) * 0.66); bottom: calc(var(--gap) + var(--L) * 0.72); }
+  .clock i { position: absolute; left: 50%; bottom: 50%; border-radius: 9px; background: #0e1a33; transform-origin: 50% 100%; }
+  .hour { width: 5%; height: 19%; margin-left: -2.5%; transform: rotate(calc(60deg + var(--p) * 285deg)); }
+  .minute { width: 3.4%; height: 29%; margin-left: -1.7%; transform: rotate(calc(var(--p) * 3420deg)); }
+  .clock .cap { width: 9%; height: 9%; margin: 0 0 -4.5% -4.5%; border-radius: 50%; background: #e5383b; }
+
+  /* On the desk */
+  .rig { position: absolute; left: 50%; bottom: var(--gap); width: var(--L); aspect-ratio: 2136 / 1920; transform: translateX(-50%); }
+  .rig > :global(.laptop) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .shadow { position: absolute; inset: auto -4% -4%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, #46022f73, #46022f00); }
+  .lamp { position: absolute; width: 36%; left: 101%; bottom: 13%; aspect-ratio: 560 / 860; background-size: 200% 100%; }
+  .night .lamp { background-position-x: 100%; }
+  .glow { position: absolute; width: 74%; aspect-ratio: 1; left: 72%; bottom: 7%; border-radius: 50%; background: radial-gradient(closest-side, #ffe9a075, #ffe9a000); opacity: 0; transition: opacity 0.5s 0.35s; pointer-events: none; }
+  .night .glow { opacity: 1; }
+
+  .cat { position: absolute; transform-origin: 50% 100%; transition: opacity 0.18s, transform 0.4s cubic-bezier(0.3, 1.5, 0.6, 1); }
+  .awake { width: 33%; left: -27%; bottom: 2%; aspect-ratio: 640 / 720; background-size: 600% 100%; }
+  .asleep { width: 40%; left: -31%; bottom: 1%; opacity: 0; transform: scale(0.9, 1.35); }
+  .nap .awake { opacity: 0; transform: scale(1.1, 0.6); }
+  .nap .asleep { opacity: 1; transform: none; }
+  .nap .asleep :global(img) { transform-origin: 50% 100%; animation: breathe 2.6s ease-in-out infinite alternate; }
+  @keyframes breathe { to { transform: scale(1.008, 1.03); } }
+  .asleep span { position: absolute; left: 26%; top: 2%; font-weight: 800; font-size: calc(var(--L) * 0.05); opacity: 0; }
+  .nap .asleep span { animation: snore 3.6s linear infinite; }
+  .asleep span:nth-of-type(2) { animation-delay: 1.2s !important; }
+  .asleep span:nth-of-type(3) { animation-delay: 2.4s !important; }
+  @keyframes snore { 0% { opacity: 0; transform: scale(0.5); } 20%, 65% { opacity: 1; } 100% { opacity: 0; transform: translate(70%, -230%) rotate(14deg) scale(1.25); } }
+
+  /* The room darkens around the lit screen */
+  .window :global(img), .clock, .lamp, .cat, .rig > :global(.laptop) { transition: filter 0.9s, opacity 0.18s, transform 0.4s cubic-bezier(0.3, 1.5, 0.6, 1); }
+  .night .window :global(img) { filter: brightness(0.5) saturate(0.85); }
+  .night .clock { filter: brightness(0.62); }
+  .night .lamp { filter: brightness(0.9); }
+  .night .cat { filter: brightness(0.8); }
+  .night .rig > :global(.laptop) { filter: brightness(0.74); }
+
+  /* The locked screen */
+  .desktop { background: linear-gradient(#ffd9a8, #f79ac0 60%, #b98cf0); color: #1d1d1f; font-family: system-ui, sans-serif; }
+  .night-wall { position: absolute; inset: 0; background: linear-gradient(#141a4d, #45388f 60%, #a3559f); opacity: 0; transition: opacity 0.9s; }
+  .night .night-wall { opacity: 1; }
+  .bar { position: absolute; inset: 0 0 auto; padding: 0.9cqw 1.8cqw; text-align: right; font-size: max(8px, 2cqw); font-weight: 600; background: #ffffff59; font-variant-numeric: tabular-nums; }
+  .night .bar { color: #fff; background: #0000003d; }
+  .pill { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 1.5cqw; padding: 1.2cqw 3.4cqw 1.2cqw 1.3cqw; border-radius: 99px; background: #f7f9fcf2; box-shadow: 0 0.6cqw 2.4cqw #0a142a55; font-weight: 600; font-size: max(9.5px, 2.75cqw); white-space: nowrap; }
+  .pill svg { width: max(17px, 6.4cqw); fill: none; stroke: #ff375f; stroke-width: 2.4; stroke-linecap: round; }
+  .jobs { position: absolute; inset: auto 2.6% 5%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.8%; }
+  .job { position: relative; background: #ffffffeb; border-radius: 2cqw; padding: 1.8cqw 2cqw 2.1cqw; font-size: 2.1cqw; line-height: 1.35; white-space: nowrap; }
+  .job b { display: block; font-weight: 600; }
+  .job span { color: #55575d; }
+  .job u { display: block; height: 0.9cqw; min-height: 3px; margin-top: 1.2cqw; border-radius: 9px; background: #d9dbe0; overflow: hidden; }
+  .job i { display: block; height: 100%; border-radius: 9px; background: #0a7aff; transform-origin: 0 50%; }
+  .job.done i { background: #1fa855; }
+  .tick { position: absolute; width: 4.6cqw; right: -1cqw; top: -1.5cqw; transform: scale(0); transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1); }
+  .tick circle { fill: #1fa855; }
+  .tick path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .done .tick { transform: none; }
+  @container (max-width: 400px) {
+    .job { font-size: max(7px, 2.9cqw); border-radius: 5px; padding: 4px 5px 6px; }
+    .job span { display: none; }
+    .job u { margin-top: 3px; }
+    .tick { width: 13px; right: -3px; top: -5px; }
+  }
+
+  @media (max-width: 900px) and (orientation: portrait) {
+    h2 { font-size: min(11vw, 6.6svh); max-width: 13ch; }
+    .copy { padding-top: clamp(20px, 6svh, 60px); }
+    .copy p { font-size: clamp(1rem, 2.2svh, 1.3rem); max-width: 32ch; }
+    .room, .rig { --L: min(80cqw, 64cqh); --gap: 7cqh; }
+    .desk { height: calc(min(80cqw, 64cqh) * 0.3 + 7cqh); }
+    .rig { left: 53%; }
+    .window { width: calc(var(--L) * 0.52); left: calc(53% - var(--L) * 0.5); bottom: calc(var(--gap) + var(--L) * 0.8); }
+    .clock { width: calc(var(--L) * 0.27); left: calc(53% + var(--L) * 0.17); bottom: calc(var(--gap) + var(--L) * 1.02); }
+    .lamp, .glow { display: none; }
+    .awake { left: -11%; bottom: -8%; }
+    .asleep { left: -12%; bottom: -9%; }
+  }
+  @media (max-height: 460px) and (orientation: landscape) {
+    .copy { padding-top: 14px; }
+    .copy p { font-size: 0.9375rem; margin-top: 0.4em; }
+  }
+  /* Without motion there's nothing to scroll through: it's simply late, and everything is done */
+  @media (prefers-reduced-motion: reduce) {
+    .leave { height: auto; }
+    .view { position: relative; }
+    .leave *, .leave { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<script>
+  import { startEvening } from '../scripts/evening';
+  startEvening();
+</script>

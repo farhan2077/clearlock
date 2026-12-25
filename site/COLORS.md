@@ -1,6 +1,6 @@
 # Website colors: "Glass"
 
-The palette the owner picked for the Clearlock website (modeled on clay.com's system). The site itself was removed to start again; this is what to build it with.
+The palette the owner picked for the Clearlock website (modeled on clay.com's system). The CSS lives in `src/styles/global.css`.
 
 - **The idea:** bright blue for "clear", lime for action. Cream pages, near-black navy ink, one bold hero color, and a pastel tint for each feature with a deep text tone from the same family.
 - **Feel:** playful like Duolingo, never cartoonish.
@@ -15,6 +15,7 @@ The palette the owner picked for the Clearlock website (modeled on clay.com's sy
 | Blue edge | `#1d56b5` | Blue button edge, pressed state, accent text on light pages |
 | Lime | `#eef773` | Primary buttons (Download) and highlights |
 | Lime edge | `#b4bd2e` | Lime button edge |
+| Halo | `#4680f2` | The large circle behind the hero's laptop |
 | Ink | `#0e1a33` | Text in light mode; dark bands |
 | Paper | `#f4f3f0` | Light page background (warm cream); text in dark mode |
 | Surface | `#fefdfb` | Cards on the paper |

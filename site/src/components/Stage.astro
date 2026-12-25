@@ -1,0 +1,125 @@
+---
+// The laptop and everyone who tries to touch it. The art is rendered by site/art/render.swift.
+import { Image } from 'astro:assets';
+import laptop from '../assets/art/laptop.webp';
+import hands from '../assets/art/friend-hands.webp';
+import cat from '../assets/art/cat.webp';
+import dog from '../assets/art/dog.webp';
+import toddler from '../assets/art/toddler.webp';
+import friend from '../assets/art/friend.webp';
+import coworker from '../assets/art/coworker.webp';
+import parrot from '../assets/art/parrot.webp';
+import Screen from './Screen.astro';
+
+const FRAMES = 6;
+const cast = { cat, dog, toddler, friend, coworker, parrot };
+---
+<div class="stage" id="stage">
+  <div class="halo"></div>
+  <div class="rig" id="rig">
+    <div class="shadow"></div>
+    {Object.entries(cast).map(([name, art]) => (
+      <div class={`who ${name}`} data-who={name} data-src={art.src} hidden aria-hidden="true">
+        <div class="sprite" style={`aspect-ratio:${art.width / FRAMES}/${art.height}`}></div>
+      </div>
+    ))}
+    <Image class="laptop" src={laptop} alt="A locked laptop. A cartoon, a download and an AI agent keep running on its screen." widths={[480, 800, 1200, 1700, 2136]} sizes="(max-width: 900px) and (orientation: portrait) 90vw, 55vw" loading="eager" fetchpriority="high" />
+    <Screen />
+    <img class="hands" id="hands" src={hands.src} width={hands.width} height={hands.height} alt="" hidden />
+  </div>
+  <button id="pause" type="button" aria-label="Pause the animation">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path class="bars" d="M5 3h3.4v14H5zM11.6 3H15v14h-3.4z" /><path class="play" d="M5.5 2.8v14.4L17 10z" /></svg>
+  </button>
+</div>
+
+<style>
+  .stage {
+    container-type: size;
+    position: relative;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    /* L is the laptop's width: as large as the space allows, leaving headroom above the lid */
+    --fit: min(88cqw, 82cqh);
+  }
+  .rig {
+    --L: var(--fit);
+    --gap: max(4cqh, calc((100cqh - 1.16 * var(--fit)) * 0.42));
+    position: absolute;
+    left: 50%;
+    bottom: var(--gap);
+    width: var(--L);
+    aspect-ratio: 2136 / 1920;
+    transform: translateX(-51%);
+  }
+  .laptop { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+  .halo {
+    --d: calc(var(--fit) * 1.28);
+    position: absolute;
+    left: 50%;
+    bottom: calc(50% - var(--d) * 0.53);
+    width: var(--d);
+    aspect-ratio: 1;
+    transform: translateX(-51%);
+    border-radius: 50%;
+    background: #4680f2;
+  }
+  .shadow {
+    position: absolute;
+    left: -3%;
+    right: -3%;
+    bottom: -4.5%;
+    height: 13%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #0a2a66b0, #0a2a6600);
+  }
+  .who { position: absolute; z-index: 4; pointer-events: none; will-change: transform; }
+  .who[hidden], .hands[hidden] { display: none; }
+  .sprite { width: 100%; background-size: 600% 100%; background-repeat: no-repeat; }
+  .cat { width: 36%; right: 1%; bottom: 5%; transform-origin: 45% 100%; }
+  .dog { width: 45%; left: -13%; bottom: calc(var(--gap) * -0.45); }
+  .toddler { width: 70%; left: -23%; bottom: calc(var(--gap) * -1 - 1px); }
+  .coworker { width: 80%; right: -24%; bottom: calc(var(--gap) * -1 - 1px); }
+  .parrot { width: 26%; left: 58%; bottom: 95.5%; }
+  .friend, .hands { width: 45%; left: 27%; bottom: 89.6%; }
+  .friend { z-index: 1; }
+  .hands { position: absolute; height: auto; z-index: 4; pointer-events: none; }
+
+  .rig :global(.ring) {
+    position: absolute;
+    z-index: 5;
+    width: 24%;
+    aspect-ratio: 1;
+    margin: -12% 0 0 -12%;
+    border-radius: 50%;
+    border: calc(var(--L) * 0.007) solid #fff;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  button {
+    position: absolute;
+    right: max(12px, calc(var(--side) - 12px));
+    bottom: 14px;
+    z-index: 6;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 14px;
+    background: #0e1a33b8;
+  }
+  button svg { width: 18px; fill: #fff; }
+  .play, [aria-pressed='true'] .bars { display: none; }
+  [aria-pressed='true'] .play { display: inline; }
+
+  @media (max-width: 900px) and (orientation: portrait) {
+    .stage { grid-column: 1; grid-row: 3; --fit: min(88cqw, 82cqh); }
+  }
+  @media (prefers-reduced-motion: reduce) { button { display: none; } }
+</style>
+
+<script>
+  import { start } from '../scripts/interruptions';
+  start();
+</script>

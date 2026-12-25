@@ -1,0 +1,15 @@
+{
+  "name": "clearlock-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "art": "swift art/render.swift"
+  },
+  "dependencies": {
+    "@fontsource-variable/gabarito": "^5.3.1",
+    "astro": "^7.4.1"
+  }
+}

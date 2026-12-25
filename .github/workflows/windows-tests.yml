@@ -38,3 +38,24 @@ jobs:
         run: windows/scripts/build.ps1
       - name: Build the native app
         run: windows/scripts/build.ps1 -Release
+      # What windows/scripts/release.sh signs and publishes.
+      - name: Scan it with Microsoft Defender
+        run: |
+          $app = Resolve-Path "windows/build/Release-${{ matrix.arch }}/Clearlock.exe"
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $app -DisableRemediation
+          if ($LASTEXITCODE) { throw "Defender flagged the app, or couldn't scan it ($LASTEXITCODE)" }
+      - name: Keep the native app
+        uses: actions/upload-artifact@v7
+        with:
+          name: Clearlock-${{ matrix.arch }}
+          path: windows/build/Release-${{ matrix.arch }}/Clearlock.exe
+          if-no-files-found: error
+      # The same native build with the debug hooks, to try before a release.
+      - name: Build a native Clearlock Dev
+        run: dotnet publish windows/Clearlock/Clearlock.csproj -c Debug -r win-${{ matrix.arch }} -o windows/build/Dev-native
+      - name: Keep the native Clearlock Dev
+        uses: actions/upload-artifact@v7
+        with:
+          name: Dev-${{ matrix.arch }}
+          path: windows/build/Dev-native/Clearlock Dev.exe
+          if-no-files-found: error

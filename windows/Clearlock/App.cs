@@ -86,6 +86,8 @@ internal sealed unsafe class App : NativeWindow
             // still in front would lock Windows again right away, over and over.
             case PInvoke.WM_WTSSESSION_CHANGE: if (w.Value == PInvoke.WTS_SESSION_UNLOCK && IsLocked) Unlock(); break;
             case PInvoke.WM_DISPLAYCHANGE: if (IsLocked) BuildWindows(fade: false); break;
+            // Asked to quit from outside, like by an uninstaller. Never while locked.
+            case PInvoke.WM_CLOSE: if (!IsLocked) PInvoke.PostQuitMessage(0); break;
             case PInvoke.WM_SETTINGCHANGE: UpdateTrayIcon(); break;
             case TrayMessage:
                 if ((uint)(l.Value & 0xFFFF) is PInvoke.WM_CONTEXTMENU or PInvoke.WM_LBUTTONUP) ShowMenu();

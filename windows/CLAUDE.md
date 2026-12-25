@@ -37,7 +37,7 @@ The owner's test PC is Windows 11 on Intel/AMD and has a Microsoft account and s
   - Opening it closes the pill's password field, so a PIN typed on a shared keyboard goes to it. Afterwards the agents' app gets the keyboard back.
   - It calls Windows' interfaces directly. .NET's `UserConsentVerifierInterop` opens the window but loses the answer in an app built for Native AOT.
 - **Clearlock Dev's lock ends by itself after 3 minutes** (`DebugPipe.Failsafe`), so a bug can't keep the owner out. Debug builds only.
-- **Not built yet:** saved settings, Clearlock Dev's hammer on the tray icon, the Defender scan in CI, signing, and everything outside the lock.
+- **Not built yet:** saved settings, Clearlock Dev's hammer on the tray icon, and everything outside the lock.
 - **Windows gets locked for real** (`LockWorkStation`) in two cases, as decided under "Locking":
   - **A window the hook can't block comes to the front** (`FrontWindow`, `LockPolicy.OnFront`): any program with more rights than Clearlock, like Task Manager as administrator, or one whose rights Windows won't tell. If one is already in front when the lock starts, Clearlock first gives the keyboard to the next normal window, and locks Windows only if that doesn't work.
   - **Clearlock dies while locked** (`Watcher`): a second copy of the program, started with each lock and asleep until it ends. No watcher, no lock.
@@ -93,6 +93,13 @@ The owner doesn't want Microsoft Defender to flag Clearlock as malware.
   2. Make sure you can unlock: a Windows Hello status row with Set Up…, which opens Windows' Sign-in options (Clearlock changes nothing itself), plus how to drag the tray icon out of ^. This is a deliberate Windows-only exception to the Mac's "no Touch ID step", because PIN-only users may not know their account password.
 
 ## Releases and updates
+
+- **`windows/scripts/release.sh <version>`** runs on the Mac. It takes the native app GitHub built for the current commit (x64 and ARM64), signs it with the key in `.signing/` and checks it. `--publish --notes <file>` tags and publishes it, `--preview` as a pre-release; that needs the owner's go-ahead for that version, like on the Mac. The version is set in `windows/Directory.Build.props`.
+- **The app is one `.exe`,** published as it is: `Clearlock-<version>-x64.exe` and `-arm64.exe`. No `.zip`.
+- **`windows/scripts/install-windows.ps1`,** run with the `irm … | iex` line in the README, installs the newest `windows-v*` release for the current user: `%LOCALAPPDATA%\Programs\Clearlock`, a Start menu shortcut and an entry in Installed apps. No administrator rights. It installs only a file signed with Clearlock's own key (its SHA-256 is written into the script) and unchanged since. Running it again updates; there's no in-app updater yet.
+  - People run it straight from `main`, so a pushed change is live at once. Never move or rename it.
+  - Test it with `CLEARLOCK_FILE=<exe>` and `CLEARLOCK_NO_OPEN=1`: a fresh install, a second run, a file changed after signing, an unsigned one, and while Clearlock runs.
+- **CI** (`.github/workflows/windows-tests.yml`) tests, builds and scans with Defender on x64 and ARM64, and keeps the native app and a native Clearlock Dev, to try before a release.
 
 - Tags `windows-v<version>`, always `--latest=false`, never a `.zip` with "clearlock" in its name (see the root `CLAUDE.md`: installed Mac copies read the latest release).
 - The updater finds the newest `windows-v*` release, checks the self-signed signature, installs without the internet mark (so SmartScreen only ever warns on the first install), and never installs while locked.

@@ -32,7 +32,7 @@ The decisions below were made with the owner and are final. Don't reverse or "im
 ## Signing keys
 
 - **`.signing/` sits at the repo root** and is shared by every platform's scripts. It's gitignored: never commit it, never move or regenerate it.
-- **It must be backed up.** The Mac certificate (`ClearLock Self-Signed`) is what Accessibility permission and every installed copy's updater trust; losing it resets every user's permission and breaks their updates. The Windows key will have the same role for the Windows updater.
+- **It must be backed up.** The Mac certificate (`ClearLock Self-Signed`) is what Accessibility permission and every installed copy's updater trust; losing it resets every user's permission and breaks their updates. The Windows key (`windows-key.pem` and `windows-cert.pem`, made by `windows/scripts/setup-signing.sh`) has the same role: the Windows install script trusts only it, and the updater will too.
 
 ## Releases and pushing
 

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+  <title>Clearlock</title>
+  <!-- One color, for any background: takes the text color (currentColor), and the keyhole is a real hole. -->
+  <mask id="keyhole" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="640">
+  <g transform="translate(78.9 78.9) rotate(-45)">
+    <path d="M0 0L224 458L0 384L-224 458Z" fill="#fff" stroke="#fff" stroke-width="84" stroke-linejoin="round"/>
+    <circle cy="222" r="50" fill="#000"/>
+    <path d="M-17 222L-34 346H34L17 222Z" fill="#000" stroke="#000" stroke-width="12" stroke-linejoin="round"/>
+  </g>
+  </mask>
+  <rect width="640" height="640" fill="currentColor" mask="url(#keyhole)"/>
+</svg>

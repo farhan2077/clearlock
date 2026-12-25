@@ -6,6 +6,7 @@ Clearlock keeps a computer awake and locks out everyone but its owner while thei
 |---|---|---|---|
 | `macos/` | The native macOS menu bar app | Released | `macos/CLAUDE.md` |
 | `windows/` | The Windows app | 0.1.0 preview released, lock only | `windows/CLAUDE.md` |
+| `icons/` | The logo: the original SVGs and every icon file made from them | In use | "Logo and icons" below |
 | `site/` | The website's chosen colors only (`site/COLORS.md`); the site itself was removed to start again later | Not built | `site/COLORS.md` |
 | `.signing/` | Signing keys (gitignored, never committed, must be backed up) | | below |
 
@@ -20,6 +21,16 @@ The decisions below were made with the owner and are final. Don't reverse or "im
   - History: AwakeLock, then ClearLock, before the first release. Nothing should say either any more, except the signing certificate name below.
   - The Mac app's folder is `macos/`, the Windows app's `windows/`.
 - **License:** GPLv3 (the owner chose it over MIT so no one can ship a closed-source copy). `LICENSE` is the unmodified text from gnu.org; don't edit it. The README doesn't mention the license; GitHub shows it in the repo sidebar.
+
+## Logo and icons
+
+- **The logo is the locked pointer** (the owner's pick from four directions): a lime mouse pointer with a dark keyhole tilted along it, on a blue tile with a darker bottom edge. The hands are what gets locked out, not the work. The colors are blue, blue edge, lime and ink from `site/COLORS.md`. It replaced a white padlock on a dark gradient.
+- **Everything lives in `icons/`** (the owner's decision), so any part of the project can use it:
+  - **Originals, edited by hand:** `clearlock.svg` (48 px and up), `clearlock-32.svg` and `clearlock-16.svg` (the same icon drawn for small sizes), `mark.svg` (the pointer without the tile, for blue or dark backgrounds) and `mark-mono.svg` (one color, takes the text color, the keyhole is a real hole).
+  - **Made by the script, never edited by hand:** `png/`, `windows/clearlock.ico` (the Windows app's icon), `favicon.svg` (the website's) and the Mac app's `AppIcon.appiconset`, which Xcode needs inside `macos/`.
+- **After changing an original, run `swift icons/make-icons.swift`.** It uses only Apple's frameworks.
+- **The README's badges use the logo's colors:** blue `2F6FEB` on ink `0E1A33`, a lime `EEF773` Download button with an ink logo (the badge service picks the dark text itself), and a blue Windows preview button.
+- **Never use or trace Apple's SF Symbols or Microsoft's icon font in the logo.** Apple's license doesn't allow it, and the logo has to work on both systems. The menu bar and tray icons are separate and keep their system lock symbols.
 
 ## Keeping the docs in sync
 

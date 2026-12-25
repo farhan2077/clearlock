@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+  <title>Clearlock</title>
+  <!-- The pointer without the tile, for blue or dark backgrounds. -->
+  <g transform="translate(78.9 78.9) rotate(-45)">
+    <path d="M0 0L224 458L0 384L-224 458Z" fill="#eef773" stroke="#eef773" stroke-width="84" stroke-linejoin="round"/>
+    <circle cy="222" r="50" fill="#0e1a33"/>
+    <path d="M-17 222L-34 346H34L17 222Z" fill="#0e1a33" stroke="#0e1a33" stroke-width="12" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -97,7 +97,7 @@ final class UnlockPanel: NSPanel {
         animationBehavior = .alertPanel
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         buildContent()
-        setPasswordVisible(!touchIDEnabled)
+        setPasswordVisible(false)
     }
 
     override var canBecomeKey: Bool { true }
@@ -121,11 +121,11 @@ final class UnlockPanel: NSPanel {
         if handOffAgentKey(event) { return }
         switch event.type {
         case .keyDown where passwordRow.isHidden:
-            // While only Touch ID is showing, typing does nothing: the password field opens
-            // only on a double-click, so stray key presses can never use up unlock attempts.
+            // While the password field is closed, typing does nothing, with or without Touch ID:
+            // it opens only on a double-click, so stray key presses can never use up unlock attempts.
             return
-        case .keyDown where event.keyCode == 53 && !passwordRow.isHidden && passwordField.stringValue.isEmpty && touchIDEnabled:
-            // Escape on an empty field goes back to Touch ID.
+        case .keyDown where event.keyCode == 53 && !passwordRow.isHidden && passwordField.stringValue.isEmpty:
+            // Escape on an empty field closes it.
             setPasswordVisible(false)
             return
         case .leftMouseDown where passwordRow.isHidden:
@@ -248,12 +248,11 @@ final class UnlockPanel: NSPanel {
         refreshTitle()
     }
 
-    /// Starts (or restarts) the open field's idle countdown. Only with Touch ID: without it,
-    /// or after a lockout, the field is the only way in and stays open.
+    /// Starts (or restarts) the open field's idle countdown.
     private func restartIdleTimer() {
         idleTimer?.invalidate()
         idleTimer = nil
-        guard touchIDEnabled, !passwordRow.isHidden else { return }
+        guard !passwordRow.isHidden else { return }
         let timer = Timer(timeInterval: passwordIdleTimeout, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.passwordFieldWentIdle() }
         }
@@ -262,22 +261,21 @@ final class UnlockPanel: NSPanel {
     }
 
     /// Nothing was typed or clicked for a while: the field closes, clearing anything half
-    /// typed, and Touch ID shows again. Not while a password is being checked or a wait after
+    /// typed, until the next double-click. Not while a password is being checked or a wait after
     /// wrong attempts is running; it tries again later.
     private func passwordFieldWentIdle() {
         guard !passwordRow.isHidden else { return }
-        if Self.closesWhenIdle(touchIDEnabled: touchIDEnabled, isVerifying: isVerifying,
-                               isWaiting: throttleUntil > Date()) {
+        if Self.closesWhenIdle(isVerifying: isVerifying, isWaiting: throttleUntil > Date()) {
             setPasswordVisible(false)
         } else {
-            restartIdleTimer() // does nothing without Touch ID, where the field stays open
+            restartIdleTimer()
         }
     }
 
     /// Whether an idle password field closes now. Never while a password is being checked or
-    /// a wait after wrong attempts runs, and never without Touch ID, since it's the only way in.
-    static func closesWhenIdle(touchIDEnabled: Bool, isVerifying: Bool, isWaiting: Bool) -> Bool {
-        touchIDEnabled && !isVerifying && !isWaiting
+    /// a wait after wrong attempts runs.
+    static func closesWhenIdle(isVerifying: Bool, isWaiting: Bool) -> Bool {
+        !isVerifying && !isWaiting
     }
 
     /// How many characters are in the password field (never the characters themselves).
@@ -340,9 +338,8 @@ final class UnlockPanel: NSPanel {
         case .biometryLockout?:
             touchIDLockedOut = true
             showLockSymbol()
-            // Open the field first: on Tiny it takes the title's place, so the message has to go
-            // inside the field, where it can be seen.
-            setPasswordVisible(true)
+            // The field still opens only on a double-click; the helper line says so.
+            helperLabel.stringValue = helperText
             showFeedback(.touchIDLocked)
         default:
             // Another app's Touch ID prompt cancels the pill's request, and the pill may keep focus
@@ -581,6 +578,10 @@ final class UnlockPanel: NSPanel {
         layer.add(animation, forKey: "shake")
     }
 
+    private var helperText: String {
+        touchIDEnabled ? "Touch ID, or double-click for password" : "Double-click to type your password"
+    }
+
     // MARK: Layout
 
     private func showLockSymbol() {
@@ -610,7 +611,7 @@ final class UnlockPanel: NSPanel {
         titleLabel.font = .systemFont(ofSize: metrics.titleFont, weight: .semibold)
         titleLabel.textColor = .labelColor
 
-        helperLabel.stringValue = touchIDEnabled ? "Touch ID, or double-click for password" : "Type your password to unlock"
+        helperLabel.stringValue = helperText
         helperLabel.font = .systemFont(ofSize: metrics.helperFont)
         helperLabel.textColor = .secondaryLabelColor
 

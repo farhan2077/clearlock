@@ -214,21 +214,24 @@ struct UnlockCardKeyTests {
         #expect(!card.canBecomeMain)
     }
 
-    @Test("Without Touch ID, Escape keeps the password field, since there's nothing to go back to")
+    @Test("Without Touch ID, Escape on an empty field closes it, like with Touch ID")
     func escapeWithoutTouchID() {
         let card = makeCard(touchID: false)
         defer { close(card) }
-        card.sendEvent(key("\u{1B}", kVK_Escape, in: card))
+        card.revealPassword()
         #expect(card.isPasswordVisible)
+        card.sendEvent(key("\u{1B}", kVK_Escape, in: card))
+        #expect(!card.isPasswordVisible)
     }
 
-    @Test("After a Touch ID lockout, Escape keeps the password field")
+    @Test("After a Touch ID lockout, Escape closes the password field and the lock symbol stays")
     func escapeAfterLockout() {
         let card = makeCard()
         defer { close(card) }
         card.handleTouchIDError(LAError(.biometryLockout))
+        card.revealPassword()
         card.sendEvent(key("\u{1B}", kVK_Escape, in: card))
-        #expect(card.isPasswordVisible)
+        #expect(!card.isPasswordVisible)
         #expect(card.showsLockSymbol)
     }
 

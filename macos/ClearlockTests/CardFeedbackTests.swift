@@ -73,8 +73,8 @@ struct CardFeedbackTests {
         #expect(card.isPasswordVisible)
     }
 
-    @Test("Without Touch ID, or after a Touch ID lockout, the password field never closes on its own")
-    func fieldStaysWithoutTouchID() async {
+    @Test("Without Touch ID, or after a Touch ID lockout, an unused password field closes too")
+    func idleFieldClosesWithoutTouchID() async {
         let noTouchID = makeCard(touchID: false)
         defer { close(noTouchID) }
         let lockedOut = makeCard()
@@ -83,12 +83,13 @@ struct CardFeedbackTests {
         for card in [noTouchID, lockedOut] {
             card.passwordIdleTimeout = 0.1
             card.revealPassword()
+            #expect(card.isPasswordVisible)
         }
-        let end = Date().addingTimeInterval(0.8)
-        while Date() < end {
-            #expect(noTouchID.isPasswordVisible && lockedOut.isPasswordVisible)
+        let deadline = Date().addingTimeInterval(5)
+        while (noTouchID.isPasswordVisible || lockedOut.isPasswordVisible) && Date() < deadline {
             try? await Task.sleep(for: .milliseconds(20))
         }
+        #expect(!noTouchID.isPasswordVisible && !lockedOut.isPasswordVisible)
     }
 
     /// A whole click inside the password field (press and release; a lone press would wait forever).
@@ -117,12 +118,11 @@ struct CardFeedbackTests {
         #expect(abs(deadline.timeIntervalSince(opened) - 15) < 1)
     }
 
-    @Test("An idle field closes only with Touch ID, and never while a password is checked or a wait runs")
+    @Test("An idle field closes, but never while a password is checked or a wait runs")
     func idleCloseDecision() {
-        #expect(UnlockPanel.closesWhenIdle(touchIDEnabled: true, isVerifying: false, isWaiting: false))
-        #expect(!UnlockPanel.closesWhenIdle(touchIDEnabled: true, isVerifying: true, isWaiting: false))
-        #expect(!UnlockPanel.closesWhenIdle(touchIDEnabled: true, isVerifying: false, isWaiting: true))
-        #expect(!UnlockPanel.closesWhenIdle(touchIDEnabled: false, isVerifying: false, isWaiting: false))
+        #expect(UnlockPanel.closesWhenIdle(isVerifying: false, isWaiting: false))
+        #expect(!UnlockPanel.closesWhenIdle(isVerifying: true, isWaiting: false))
+        #expect(!UnlockPanel.closesWhenIdle(isVerifying: false, isWaiting: true))
     }
 
     @Test("A click inside the open field starts the idle wait over")
@@ -222,14 +222,14 @@ struct CardFeedbackTests {
         #expect(!card.isShowingFeedback)
     }
 
-    @Test("After a Touch ID lockout, the lock symbol and the password field take over")
+    @Test("After a Touch ID lockout, the lock symbol takes over and the field still waits for a double-click")
     func lockoutSwitchesToPassword() {
         let card = makeCard()
         defer { close(card) }
         #expect(!card.isPasswordVisible)
         card.handleTouchIDError(LAError(.biometryLockout))
         #expect(card.showsLockSymbol)
-        #expect(card.isPasswordVisible)
+        #expect(!card.isPasswordVisible)
         #expect(card.isShowingFeedback)
     }
 

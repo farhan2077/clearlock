@@ -107,11 +107,11 @@ struct UnlockCardTests {
         #expect(card.showsTitle && !card.isPasswordVisible)
     }
 
-    @Test("Without Touch ID, a one-line pill shows the password field from the start")
+    @Test("Without Touch ID, a one-line pill starts with its title, not the password field")
     func oneLineWithoutTouchID() {
         let card = makeCard(touchID: false, size: .tiny)
         defer { close(card) }
-        #expect(card.isPasswordVisible && !card.showsTitle)
+        #expect(!card.isPasswordVisible && card.showsTitle)
     }
 
     @Test("On a one-line pill, feedback shows inside the open field, and on the title while the field is closed")
@@ -254,13 +254,13 @@ struct UnlockCardTests {
         #expect(!card.showsHoverHint)
     }
 
-    @Test("After a Touch ID lockout, Tiny opens the field and shows the message inside it")
+    @Test("After a Touch ID lockout, Tiny shows the message on its title and keeps the field closed")
     func tinyLockoutFeedback() {
         let card = makeCard(size: .tiny)
         defer { close(card) }
         card.handleTouchIDError(LAError(.biometryLockout))
-        #expect(card.isPasswordVisible && !card.showsTitle)
-        #expect(card.isShowingFeedback && card.isFeedbackInField)
+        #expect(!card.isPasswordVisible && card.showsTitle)
+        #expect(card.isShowingFeedback && !card.isFeedbackInField)
         #expect(card.showsLockSymbol)
     }
 
@@ -348,11 +348,15 @@ struct UnlockCardTests {
         #expect(!card.isPasswordVisible)
     }
 
-    @Test("Without Touch ID, the password field is there from the start")
+    @Test("Without Touch ID, the password field is closed too, and typing doesn't open it")
     func passwordWithoutTouchID() {
         let card = makeCard(touchID: false)
         defer { close(card) }
-        #expect(card.isPasswordVisible)
+        #expect(!card.isPasswordVisible)
+        card.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                        windowNumber: card.windowNumber, context: nil, characters: "a",
+                                        charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0)!)
+        #expect(!card.isPasswordVisible && card.typedCharacterCount == 0)
     }
 
     @Test("Without Touch ID, a lock symbol takes the fingerprint's place")
@@ -420,9 +424,10 @@ struct UnlockCardTests {
         #expect(card.touchIDScreenFrame == fingerprint)
     }
 
-    @Test("A single click on the pill leaves Touch ID showing; a double-click opens the password field")
-    func doubleClickOpensPassword() {
-        let card = makeCard()
+    @Test("A single click on the pill does nothing; a double-click opens the password field, with or without Touch ID",
+          arguments: [true, false])
+    func doubleClickOpensPassword(touchID: Bool) {
+        let card = makeCard(touchID: touchID)
         defer { close(card) }
         let point = NSPoint(x: UnlockPanel.pillSize.width * 0.65, y: UnlockPanel.pillSize.height / 2)
         func mouse(_ type: NSEvent.EventType, clickCount: Int) -> NSEvent {

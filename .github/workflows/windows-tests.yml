@@ -1,0 +1,40 @@
+# Tests and builds the Windows app on every push that changes it.
+name: Windows tests
+
+on:
+  push:
+    paths:
+      - "windows/**"
+      - "!windows/**.md"
+      - ".github/workflows/windows-tests.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: windows-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests and native build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, runner: windows-2025 }
+          - { arch: arm64, runner: windows-11-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: windows/global.json
+      - name: Run tests
+        run: windows/scripts/test.ps1
+      - name: Build Clearlock Dev
+        run: windows/scripts/build.ps1
+      - name: Build the native app
+        run: windows/scripts/build.ps1 -Release

@@ -3,3 +3,6 @@ DerivedData/
 xcuserdata/
 .signing/
 .DS_Store
+bin/
+obj/
+TestResults/

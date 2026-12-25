@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RootNamespace>Clearlock</RootNamespace>
+    <!-- Debug builds are a separate app, Clearlock Dev. -->
+    <AssemblyName>Clearlock</AssemblyName>
+    <AssemblyName Condition="'$(Configuration)' == 'Debug'">Clearlock Dev</AssemblyName>
+    <Product>$(AssemblyName)</Product>
+    <AssemblyTitle>$(AssemblyName)</AssemblyTitle>
+    <Description>Lock your PC without stopping your work.</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <!-- The same Windows API layouts on x64 and ARM64. -->
+    <CsWin32PlatformTarget>x64</CsWin32PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Machine code ahead of time: quick start, and no background compiling while idle. -->
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.382" PrivateAssets="all" />
+    <ProjectReference Include="../Clearlock.Core/Clearlock.Core.csproj" />
+  </ItemGroup>
+</Project>

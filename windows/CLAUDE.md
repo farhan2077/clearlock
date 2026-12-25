@@ -1,8 +1,49 @@
 # Clearlock for Windows
 
-**Status: planned, nothing built yet.** This file records the decisions made with the owner so far. The shared rules in the repo's root `CLAUDE.md` apply here too (name, license, README, releases and pushing, signing keys).
+**Status: a first lock prototype. It builds and runs on the owner's PC; the owner has unlocked a real lock with their Windows Hello PIN, from the Mac's shared keyboard.** This file records the decisions made with the owner so far; "Prototype" below lists what exists. The shared rules in the repo's root `CLAUDE.md` apply here too (name, license, README, releases and pushing, signing keys).
 
 The decisions below were made with the owner and are final. Don't reverse or "improve" one without asking first.
+
+## Commands
+
+On Windows (needs the .NET 10 SDK; `-Release` also needs Visual Studio's C++ build tools):
+
+```powershell
+windows\scripts\build.ps1 -Run         # Clearlock Dev: try every change here
+windows\scripts\build.ps1 -Release     # the native app, not launched
+windows\scripts\test.ps1               # unit tests
+windows\scripts\debug-lock.ps1 status  # control the running Clearlock Dev: lock, unlock, preview, snapshot, agent-type, …
+```
+
+On the Mac (`brew install dotnet@10`), the tests run and the Windows code is compile-checked, but the app itself can't be built or run:
+
+```bash
+cd windows/Clearlock.Tests && dotnet run
+cd windows/Clearlock && dotnet build
+```
+
+The owner's test PC is Windows 11 on Intel/AMD and has a Microsoft account and signs in with a Windows Hello PIN.
+
+## Prototype
+
+- **`Clearlock.Core`:** decisions only, no Windows calls, all unit-tested in `Clearlock.Tests` (`InputShield`, `PillState`, `PillPlacement`, `PillMetrics`, `LockPolicy`, `PasswordBuffer`, `AppVariant`).
+- **`Clearlock`:** the always-running part, straight on Windows' own APIs (Microsoft's CsWin32 generates the declarations). WinUI 3 comes in with Settings, onboarding and Diagnostics, loaded only while one is open, as SwiftUI is on the Mac.
+- **The pill never has keyboard focus, unlike the Mac's.** The input hook takes the owner's typing and clicks and hands them to it, so the agents' app stays in front. `KeyTranslator` turns the keys into characters.
+- **The input hooks have a thread of their own** that does nothing else, since Windows silently drops a hook that answers too slowly. No hooks, no lock.
+- **Keys held when the lock starts are released for the apps** (`InputShield`). Otherwise the shortcut's own Ctrl and Shift stay stuck down for the agents.
+- **Two tests in Clearlock Dev's tray menu** (Debug builds only, each a lock that ends on Enter): **Typing Test** shows a harmless phrase as it arrives (`debug-lock.ps1 typing-result`), and **Password Test** checks the real password in several ways and keeps only which ones Windows accepted (`password-result`), never the password.
+- **Windows Hello** (`Hello.cs`): a click on the pill's fingerprint opens Windows' own Hello window, since apps can't check a PIN themselves.
+  - While it's open, the owner's typing and clicks reach that window only, and only the keys a PIN or password needs (`InputShield.TypesInHello`): never Ctrl, Alt, the Windows key or function keys. It has to be the real one, from `System32\CredentialUIBroker.exe`.
+  - Opening it closes the pill's password field, so a PIN typed on a shared keyboard goes to it. Afterwards the agents' app gets the keyboard back.
+  - It calls Windows' interfaces directly. .NET's `UserConsentVerifierInterop` opens the window but loses the answer in an app built for Native AOT.
+- **Clearlock Dev's lock ends by itself after 3 minutes** (`DebugPipe.Failsafe`), so a bug can't keep the owner out. Debug builds only.
+- **Not built yet:** saved settings, Clearlock Dev's hammer on the tray icon, the Defender scan in CI, signing, and everything outside the lock.
+- **Windows gets locked for real** (`LockWorkStation`) in two cases, as decided under "Locking":
+  - **A window the hook can't block comes to the front** (`FrontWindow`, `LockPolicy.OnFront`): any program with more rights than Clearlock, like Task Manager as administrator, or one whose rights Windows won't tell. If one is already in front when the lock starts, Clearlock first gives the keyboard to the next normal window, and locks Windows only if that doesn't work.
+  - **Clearlock dies while locked** (`Watcher`): a second copy of the program, started with each lock and asleep until it ends. No watcher, no lock.
+  - Signing in to Windows then ends Clearlock's lock too. It proves it's the owner, and an administrator window still in front would otherwise lock Windows again, over and over.
+- **Known gaps:** the first click on an administrator window that's visible behind the lock still reaches it before Windows locks. An administrator prompt (UAC) appears on Windows' own secure screen, where nothing can be blocked or noticed yet, so someone at the PC could answer one an agent caused.
+- **To check:** locking Windows for administrator windows and crashes in a real lock (only tried without locking so far), touchscreens and touchpad gestures (the hooks may not see them), idle CPU of the Release build.
 
 ## Goal
 
@@ -19,7 +60,7 @@ The decisions below were made with the owner and are final. Don't reverse or "im
 ## Built the way PowerToys is, so Defender has nothing to flag
 
 The owner doesn't want Microsoft Defender to flag Clearlock as malware.
-- Input blocking only through the documented low-level hooks (`WH_KEYBOARD_LL`, `WH_MOUSE_LL`) in Clearlock's own process. Input with the "injected" flag is an agent's and always passes; the rest is physical.
+- Input blocking only through the documented low-level hooks (`WH_KEYBOARD_LL`, `WH_MOUSE_LL`) in Clearlock's own process. Input with the "injected" flag is an agent's and passes, except on a clicked pill (see "Locking"); the rest is physical.
 - **Never:** DLL injection, drivers, packers or obfuscation, compressed single-file bundles, Windows policy-registry changes (e.g. `DisableTaskMgr`), RunOnce entries, installing certificates, killing other processes, admin rights for normal use.
 - Full version info (product, company, description) in every executable; a normal installer with an uninstall entry; start at login only through the standard per-user mechanism; a visible tray icon; nothing hidden.
 - Every Windows build gets a Defender scan in CI, and each release is submitted to Microsoft's file-submission portal before it's published.
@@ -33,9 +74,13 @@ The owner doesn't want Microsoft Defender to flag Clearlock as malware.
 
 - **Default shortcut: Ctrl+Shift+L** (Win+L belongs to Windows), changeable, with the same ↺ reset.
 - Keep Awake always on, display included (`SetThreadExecutionState`).
-- Physical keystrokes go to the pill or are ignored, exactly as on the Mac (the password field opens only on a double-click on the pill; typing never opens it); agents' input passes to their app, which stays in front.
+- Physical keystrokes go to the pill or are ignored, exactly as on the Mac (the password field opens only on a double-click on the pill, also without Windows Hello, and closes after 15 s unused; typing never opens it); agents' input passes to their app, which stays in front.
+- **Click, then type** (the owner's decision): double-clicking the pill, by any mouse, opens the field and sends **all** typing to it, agents' too, for as long as the field is open: until unlocking, Escape on an empty field, or 15 s unused (`PillState.TakesAllTyping`). That includes a wait after wrong attempts, so a password never lands in an app. The field's line turns the lock color meanwhile.
+  - Why: the owner controls this PC from a Mac through Deskflow. Windows marks shared input as injected, exactly like an agent's, so the pill ignored it.
+  - A click by an agent where the pill is goes to the pill too, not to the app behind it.
+  - **Known gap, accepted:** anyone at the computer sharing its keyboard can still control the locked PC, so that computer has to be locked too. Blocking all injected input would stop agents.
 - **Ctrl+Alt+Del can't be blocked by any app.** Instead: while locked, if a window Clearlock can't block comes to the front (for example Task Manager running as administrator), Clearlock locks Windows for real (`LockWorkStation`). A small watcher, started at lock and gone at unlock, does the same if Clearlock dies while locked. Sign out and power can lose work but can't get anyone in, like the power button on a Mac.
-- **Unlocking:** Windows Hello (fingerprint, face or PIN) and the Windows account password. Hello is a system window, not part of the pill; **what starts it is undecided** (proposed: a single click on the pill's fingerprint, rather than opening on every lock). Make sure it always appears above the overlay.
+- **Unlocking:** Windows Hello (fingerprint, face or PIN) and the Windows account password. Hello is a system window, not part of the pill; **a single click on the pill's fingerprint opens it** (the owner's decision, after unlocking a real lock that way), never by itself on every lock. It always appears above the overlay.
 - Everything else matches the Mac: waits after wrong attempts, failed attempts reported, can't quit while locked, locking paused during the welcome guide, the pill's sizes, positions, dimming and no-movement rules.
 
 ## Tray, Settings, onboarding

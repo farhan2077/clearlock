@@ -1,6 +1,6 @@
 # Clearlock for Windows
 
-**Status: a first lock prototype. It builds and runs on the owner's PC; the owner has unlocked a real lock with their Windows Hello PIN, from the Mac's shared keyboard.** This file records the decisions made with the owner so far; "Prototype" below lists what exists. The shared rules in the repo's root `CLAUDE.md` apply here too (name, license, README, releases and pushing, signing keys).
+**Status: a first lock prototype, released as the 0.1.0 preview. It builds and runs on the owner's PC; the owner has unlocked a real lock with their Windows Hello PIN, from the Mac's shared keyboard.** This file records the decisions made with the owner so far; "Prototype" below lists what exists. The shared rules in the repo's root `CLAUDE.md` apply here too (name, license, README, releases and pushing, signing keys).
 
 The decisions below were made with the owner and are final. Don't reverse or "improve" one without asking first.
 
@@ -43,7 +43,7 @@ The owner's test PC is Windows 11 on Intel/AMD and has a Microsoft account and s
   - **Clearlock dies while locked** (`Watcher`): a second copy of the program, started with each lock and asleep until it ends. No watcher, no lock.
   - Signing in to Windows then ends Clearlock's lock too. It proves it's the owner, and an administrator window still in front would otherwise lock Windows again, over and over.
 - **Known gaps:** the first click on an administrator window that's visible behind the lock still reaches it before Windows locks. An administrator prompt (UAC) appears on Windows' own secure screen, where nothing can be blocked or noticed yet, so someone at the PC could answer one an agent caused.
-- **To check:** locking Windows for administrator windows and crashes in a real lock (only tried without locking so far), touchscreens and touchpad gestures (the hooks may not see them), idle CPU of the Release build.
+- **To check:** locking Windows for administrator windows and crashes in a real lock (only tried without locking so far), the native Release build in a real lock, touchscreens and touchpad gestures (the hooks may not see them), idle CPU of the Release build.
 
 ## Goal
 
@@ -51,7 +51,7 @@ The owner's test PC is Windows 11 on Intel/AMD and has a Microsoft account and s
 
 ## Platform and stack
 
-- **Windows 10 and 11.** Mica exists only on 11, so the pill uses Acrylic (available on both).
+- **Windows 10 and 11.** Mica exists only on 11, so the pill uses Acrylic (available on both). `SupportedOSPlatformVersion` stays at 10.0.19041, so GitHub's build refuses calls Windows 10 doesn't have; the Mac's compile check has missed one.
 - **C# with WinUI 3**, Microsoft packages only (Windows App SDK, .NET). No third-party code, same as the Mac.
 - **Tests:** MSTest (Microsoft's), with decisions pulled into pure functions and tested, like the Mac's.
 - **Idle budget is the same: 0% CPU, no wakeups.** .NET can wake up on its own (tiered compilation, GC), so measure the Release build instead of assuming, and tune it.

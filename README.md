@@ -17,9 +17,12 @@
 
 <p align="center">
   <a href="https://github.com/farhan2077/clearlock/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20macOS-D9792B?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download Clearlock for macOS"></a>
+  <a href="https://github.com/farhan2077/clearlock/releases?q=windows-v"><img src="https://img.shields.io/badge/Windows%20preview-1C1E3A?style=for-the-badge" alt="Download the Clearlock preview for Windows"></a>
 </p>
 
 Like a glass case: everything stays visible, but nothing can be touched.
+
+There's also an early [preview for Windows](#windows-preview).
 
 ## Features
 
@@ -47,9 +50,30 @@ curl -fsSL https://raw.githubusercontent.com/farhan2077/clearlock/main/macos/scr
 
 Requires macOS 26 or later.
 
+## Windows preview
+
+An early version with only the lock itself. Press **Ctrl+Shift+L** to lock, or use the lock in the taskbar. To unlock, click the fingerprint for Windows Hello (fingerprint, face or PIN), or double-click the pill to type your Windows password. Your agents keep working, and the PC stays awake while Clearlock runs.
+
+Paste this into PowerShell to install it. It doesn't need administrator rights. Run it again to update.
+
+```powershell
+irm https://raw.githubusercontent.com/farhan2077/clearlock/main/windows/scripts/install-windows.ps1 | iex
+```
+
+Or download the `.exe` from the [Windows releases](https://github.com/farhan2077/clearlock/releases?q=windows-v). Windows may warn about it, because it's signed with Clearlock's own key.
+
+**Don't rely on it to protect a PC yet:**
+
+- Someone at the PC can still answer an administrator prompt ("Do you want to allow this app to make changes?") while it's locked.
+- If a program running as administrator comes to the front, Clearlock shows Windows' own lock screen instead, but the first click on it can still get through.
+- A keyboard and mouse shared from another computer count as an agent, so they aren't blocked.
+- There are no settings, and it doesn't start with Windows or update itself.
+
+Requires Windows 10 (version 2004) or later. So far it's only been tried on Windows 11.
+
 ## Uninstall
 
-Quit Clearlock and move it to the Trash. If you turned on "Keep running with the lid closed", also run:
+**Mac:** Quit Clearlock and move it to the Trash. If you turned on "Keep running with the lid closed", also run:
 
 ```bash
 sudo rm /etc/sudoers.d/clearlock
@@ -59,6 +83,22 @@ To forget your settings too:
 
 ```bash
 defaults delete com.farhan2077.clearlock; rm -r ~/.config/clearlock
+```
+
+**Windows:** Quit Clearlock, then uninstall it in **Settings › Apps › Installed apps**.
+
+### Remove everything (for testing only)
+
+These scripts remove Clearlock with all its settings and permissions, as if it had never been installed. They ask before they start, and there's no undo.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/farhan2077/clearlock/main/macos/scripts/remove-everything-macos.sh | bash
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/farhan2077/clearlock/main/windows/scripts/remove-everything-windows.ps1 | iex
 ```
 
 ## Building from source

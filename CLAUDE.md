@@ -5,7 +5,7 @@ Clearlock keeps a computer awake and locks out everyone but its owner while thei
 | Folder | What | Status | Rules |
 |---|---|---|---|
 | `macos/` | The native macOS menu bar app | Released | `macos/CLAUDE.md` |
-| `windows/` | The Windows app | Lock prototype, not released | `windows/CLAUDE.md` |
+| `windows/` | The Windows app | 0.1.0 preview released, lock only | `windows/CLAUDE.md` |
 | `site/` | The website's chosen colors only (`site/COLORS.md`); the site itself was removed to start again later | Not built | `site/COLORS.md` |
 | `.signing/` | Signing keys (gitignored, never committed, must be backed up) | | below |
 
@@ -27,7 +27,7 @@ The decisions below were made with the owner and are final. Don't reverse or "im
   - It covers the features, the shortcut, requirements, the install steps (including "Open Anyway" and Accessibility), uninstalling (including the lid helper), and that it uses no CPU while idle.
   - **No memory figures,** in the README or any `CLAUDE.md` (the owner's decision). When CPU or wakeup behavior changes, measure the Release build again (`top`) instead of guessing, and update the README and `macos/CLAUDE.md`. Say so when something couldn't be re-measured, for example anything that needs locking the owner's screen.
 - **The `CLAUDE.md` files are updated the same way** whenever a decision, default or rule changes: shared rules here, platform rules in that folder's file.
-- The README describes the Mac app; the Windows app gets its own Download button and install steps there once it's released.
+- The README is mainly about the Mac app. The Windows preview has its own button and section there (install script, what's missing); keep its list of gaps true. The buttons link to release pages, never to a versioned file.
 
 ## Signing keys
 

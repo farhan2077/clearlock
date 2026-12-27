@@ -10,7 +10,7 @@ internal sealed unsafe class App : NativeWindow
 {
     private const uint TrayMessage = PInvoke.WM_APP + 10, CheckedMessage = PInvoke.WM_APP + 11, DebugMessage = PInvoke.WM_APP + 12,
         HelloReadyMessage = PInvoke.WM_APP + 13, HelloEndedMessage = PInvoke.WM_APP + 14;
-    private const nuint StateTimer = 1, AnimationTimer = 2, FailsafeTimer = 3, HelloTimer = 4, FrontTimer = 5;
+    private const nuint StateTimer = 1, AnimationTimer = 2, FailsafeTimer = 3, HelloTimer = 4, FrontTimer = 5, PromptTimer = 6;
     private const int ShortcutId = 1, LockItem = 1, QuitItem = 2, TypingTestItem = 3, PasswordTestItem = 4;
     private const uint ReturnChoice = 0x0100 | 0x0080; // TPM_RETURNCMD | TPM_NONOTIFY
     private static readonly TimeSpan FadeTime = TimeSpan.FromSeconds(0.25), ShakeTime = TimeSpan.FromSeconds(0.45);
@@ -84,7 +84,10 @@ internal sealed unsafe class App : NativeWindow
             case PInvoke.WM_TIMER: OnTimer(w.Value); break;
             // Signing in to Windows proves it's the owner. Without this, an administrator window
             // still in front would lock Windows again right away, over and over.
-            case PInvoke.WM_WTSSESSION_CHANGE: if (w.Value == PInvoke.WTS_SESSION_UNLOCK && IsLocked) Unlock(); break;
+            case PInvoke.WM_WTSSESSION_CHANGE:
+                if (w.Value == PInvoke.WTS_SESSION_LOCK) windowsLocked = true;
+                if (w.Value == PInvoke.WTS_SESSION_UNLOCK && IsLocked) Unlock();
+                break;
             case PInvoke.WM_DISPLAYCHANGE: if (IsLocked) BuildWindows(fade: false); break;
             // Asked to quit from outside, like by an uninstaller. Never while locked.
             case PInvoke.WM_CLOSE: if (!IsLocked) PInvoke.PostQuitMessage(0); break;
@@ -114,9 +117,10 @@ internal sealed unsafe class App : NativeWindow
         try { BuildWindows(fade: true); }
         catch { Unlock(); throw; }
         // The pill's area is known before the hooks start, so no click on it is ever lost.
-        if (!InputHook.Start(Handle) || !Watcher.Start() || !FrontWindow.Watch(() => CheckFront(justLocked: false))) { Unlock(); return false; }
+        if (!InputHook.Start(Handle) || !Watcher.Start() || !FrontWindow.Watch(() => CheckFront(justLocked: false), CheckPrompt)) { Unlock(); return false; }
         PInvoke.WTSRegisterSessionNotification(Handle, 0 /* this session */);
         CheckFront(justLocked: true);
+        CheckPrompt();
         lockedMutex = new Mutex(false, Program.Variant.LockedMutex);
         UpdateTrayIcon();
         lockNumber++;
@@ -150,7 +154,7 @@ internal sealed unsafe class App : NativeWindow
         windowsLocked = false;
         if (state is { HelloOpen: true }) Hello.Cancel();
         helloWindow = agentsWindow = default;
-        foreach (var timer in new[] { StateTimer, AnimationTimer, FailsafeTimer, HelloTimer, FrontTimer }) PInvoke.KillTimer(Handle, timer);
+        foreach (var timer in new[] { StateTimer, AnimationTimer, FailsafeTimer, HelloTimer, FrontTimer, PromptTimer }) PInvoke.KillTimer(Handle, timer);
         fadeStart = shakeStart = null;
         CloseWindows();
         state?.Password.Clear();
@@ -274,9 +278,18 @@ internal sealed unsafe class App : NativeWindow
                 PInvoke.SetTimer(Handle, FrontTimer, 300, null);
                 break;
             case FrontAction.LockWindows:
-                windowsLocked = PInvoke.LockWorkStation();
+                PInvoke.LockWorkStation();
                 break;
         }
+    }
+
+    /// <summary>Someone at the PC could answer an administrator prompt, so Windows gets locked.</summary>
+    private void CheckPrompt()
+    {
+        PInvoke.KillTimer(Handle, PromptTimer);
+        if (!IsLocked || !LockPolicy.LocksForPrompt(FrontWindow.PromptOpen, windowsLocked)) return;
+        PInvoke.LockWorkStation();
+        PInvoke.SetTimer(Handle, PromptTimer, 500, null);
     }
 
     // Windows Hello
@@ -382,6 +395,7 @@ internal sealed unsafe class App : NativeWindow
                 break;
             case FailsafeTimer: Unlock(); break;
             case FrontTimer: PInvoke.KillTimer(Handle, FrontTimer); CheckFront(justLocked: false); break;
+            case PromptTimer: CheckPrompt(); break;
             case HelloTimer: if (state.HelloOpen) WatchHello(); break;
         }
     }
@@ -455,6 +469,7 @@ internal sealed unsafe class App : NativeWindow
     private readonly System.Text.StringBuilder typingLog = new();
     private string typingResult = "no typing test finished";
     // Checks the real password in several ways and keeps only which ones accepted it.
+    private readonly List<string> promptLog = [];
     private bool passwordTest;
     private volatile string passwordResult = "no password test finished";
 
@@ -549,6 +564,21 @@ internal sealed unsafe class App : NativeWindow
                 var had = PInvoke.GetForegroundWindow() == hello;
                 Hello.Focus(hello);
                 return $"{helloTest} [{Hello.LastProblem}], area={Hello.Area(hello)} topmost={(PInvoke.GetWindowLong(hello, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE) & 8) != 0} hadKeyboard={had} hasKeyboard={PInvoke.GetForegroundWindow() == hello}";
+            // Records what the protected screen does, without Clearlock's lock. "prompt-watch lock"
+            // also locks Windows for real when an administrator prompt opens.
+            case ["prompt-watch", ..] when !IsLocked:
+                promptLog.Clear();
+                var start = DateTimeOffset.Now;
+                void Note(string what) => promptLog.Add($"{(DateTimeOffset.Now - start).TotalSeconds:0.00} {what} prompt={FrontWindow.PromptOpen} logonui={FrontWindow.IsRunning("LogonUI")}");
+                FrontWindow.Stop();
+                var watching = FrontWindow.Watch(() => Note("front"), () =>
+                {
+                    Note("screen");
+                    if (command is [_, "lock"] && FrontWindow.PromptOpen) promptLog.Add($"  LockWorkStation={PInvoke.LockWorkStation()}");
+                });
+                return $"watching={watching}";
+            case ["prompt-log"]: return string.Join("; ", promptLog);
+            case ["prompt-end"] when !IsLocked: FrontWindow.Stop(); return "ended";
             // Which open windows the hook could and couldn't block, without locking.
             case ["windows"]:
                 var list = new List<string>();

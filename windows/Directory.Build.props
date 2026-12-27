@@ -6,7 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- Lets the Mac compile-check the Windows code. Only Windows can produce the real app. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Company>Farhan Bin Amin</Company>
     <Copyright>Copyright © Farhan Bin Amin. GPLv3.</Copyright>
   </PropertyGroup>

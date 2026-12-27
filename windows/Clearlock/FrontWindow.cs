@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Windows.Win32.Security;
@@ -9,29 +10,53 @@ namespace Clearlock;
 /// <summary>
 /// Watches which window is in front while locked. Windows doesn't show a normal app's hooks the
 /// input for programs with more rights, so when one comes to the front, Windows itself is locked.
+/// The same goes for administrator prompts, which open on a screen of their own.
 /// </summary>
 internal static unsafe class FrontWindow
 {
-    private static UnhookWinEventSafeHandle? hook;
-    private static Action? changed;
+    private static UnhookWinEventSafeHandle? frontHook, screenHook;
+    private static Action? frontChanged, screenChanged;
 
-    /// <summary>Calls back on this thread each time another window comes to the front.</summary>
-    public static bool Watch(Action onChange)
+    /// <summary>Calls back on this thread each time another window comes to the front, and each
+    /// time Windows switches to or from its protected screen.</summary>
+    public static bool Watch(Action onFront, Action onScreen)
     {
-        changed = onChange;
-        hook = PInvoke.SetWinEventHook(PInvoke.EVENT_SYSTEM_FOREGROUND, PInvoke.EVENT_SYSTEM_FOREGROUND, default, &OnEvent, 0, 0, PInvoke.WINEVENT_OUTOFCONTEXT);
-        return !hook.IsInvalid;
+        frontChanged = onFront;
+        screenChanged = onScreen;
+        frontHook = Hook(PInvoke.EVENT_SYSTEM_FOREGROUND);
+        screenHook = Hook(PInvoke.EVENT_SYSTEM_DESKTOPSWITCH);
+        return !frontHook.IsInvalid && !screenHook.IsInvalid;
     }
+
+    private static UnhookWinEventSafeHandle Hook(uint what) =>
+        PInvoke.SetWinEventHook(what, what, default, &OnEvent, 0, 0, PInvoke.WINEVENT_OUTOFCONTEXT);
 
     public static void Stop()
     {
-        hook?.Dispose();
-        hook = null;
-        changed = null;
+        frontHook?.Dispose();
+        screenHook?.Dispose();
+        frontHook = screenHook = null;
+        frontChanged = screenChanged = null;
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    private static void OnEvent(HWINEVENTHOOK _, uint __, HWND ___, int ____, int _____, uint ______, uint _______) => changed?.Invoke();
+    private static void OnEvent(HWINEVENTHOOK _, uint what, HWND __, int ___, int ____, uint _____, uint ______) =>
+        (what == PInvoke.EVENT_SYSTEM_DESKTOPSWITCH ? screenChanged : frontChanged)?.Invoke();
+
+    /// <summary>Whether Windows is asking someone at this PC to allow administrator rights.</summary>
+    public static bool PromptOpen => IsRunning("consent");
+
+    /// <summary>Whether a program runs in this sign-in session. Its name is all a normal app can see.</summary>
+    public static bool IsRunning(string name)
+    {
+        using var me = Process.GetCurrentProcess();
+        var found = false;
+        foreach (var process in Process.GetProcessesByName(name))
+        {
+            using (process) found |= process.SessionId == me.SessionId;
+        }
+        return found;
+    }
 
     private static readonly int Own = Level(PInvoke.GetCurrentProcess()) ?? 0x2000;
 

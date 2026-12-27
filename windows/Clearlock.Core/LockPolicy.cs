@@ -32,6 +32,13 @@ public static class LockPolicy
     public static FrontAction OnFront(bool canBlock, bool isHello, bool justLocked) =>
         canBlock || isHello ? FrontAction.None : justLocked ? FrontAction.MoveAway : FrontAction.LockWindows;
 
+    /// <summary>
+    /// Whether to show Windows' own lock screen because of an administrator prompt. Asked again
+    /// until Windows says it's locked, since a request made while the prompt opens can get lost.
+    /// Ctrl+Alt+Del uses the same protected screen but opens no prompt, and lets nobody in.
+    /// </summary>
+    public static bool LocksForPrompt(bool promptOpen, bool windowsLocked) => promptOpen && !windowsLocked;
+
     public const double DefaultDim = 0.3;
     public const double MaxDim = 0.9;
     public static double ClampDim(double value) => double.IsNaN(value) ? DefaultDim : Math.Clamp(value, 0, MaxDim);

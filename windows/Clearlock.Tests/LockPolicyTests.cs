@@ -39,6 +39,15 @@ public class LockPolicyTests
     }
 
     [TestMethod]
+    public void An_administrator_prompt_locks_Windows_until_it_is_locked()
+    {
+        Assert.IsTrue(LockPolicy.LocksForPrompt(promptOpen: true, windowsLocked: false));
+        Assert.IsFalse(LockPolicy.LocksForPrompt(promptOpen: true, windowsLocked: true));
+        // Ctrl+Alt+Del: the protected screen without a prompt.
+        Assert.IsFalse(LockPolicy.LocksForPrompt(promptOpen: false, windowsLocked: false));
+    }
+
+    [TestMethod]
     public void The_two_copies_share_no_names()
     {
         AppVariant a = AppVariant.Release, b = AppVariant.Dev;

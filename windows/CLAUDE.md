@@ -1,6 +1,6 @@
 # Clearlock for Windows
 
-**Status: a first lock prototype, released as the 0.1.0 preview. It builds and runs on the owner's PC; the owner has unlocked a real lock with their Windows Hello PIN, from the Mac's shared keyboard.** This file records the decisions made with the owner so far; "Prototype" below lists what exists. The shared rules in the repo's root `CLAUDE.md` apply here too (name, license, README, releases and pushing, signing keys).
+**Status: a first lock prototype, released as a preview (0.1.1). It builds and runs on the owner's PC; the owner has unlocked a real lock with their Windows Hello PIN, from the Mac's shared keyboard.** This file records the decisions made with the owner so far; "Prototype" below lists what exists. The shared rules in the repo's root `CLAUDE.md` apply here too (name, license, README, releases and pushing, signing keys).
 
 The decisions below were made with the owner and are final. Don't reverse or "improve" one without asking first.
 
@@ -43,7 +43,7 @@ The owner's test PC is Windows 11 on Intel/AMD and has a Microsoft account and s
   - **An administrator prompt (UAC) opens** (`App.CheckPrompt`, `LockPolicy.LocksForPrompt`; the owner's decision). Windows announces every switch to its protected screen (`EVENT_SYSTEM_DESKTOPSWITCH`), and `consent.exe` running then means it's a prompt, so there's no polling. Clearlock asks again every half second until Windows says it's locked. Tried in a real lock: Windows locked 1.2 s after the prompt opened, and the prompt was gone. Ctrl+Alt+Del uses the same screen without a prompt and doesn't lock Windows.
   - **Clearlock dies while locked** (`Watcher`): a second copy of the program, started with each lock and asleep until it ends. No watcher, no lock.
   - Signing in to Windows then ends Clearlock's lock too. It proves it's the owner, and an administrator window still in front would otherwise lock Windows again, over and over.
-- **Known gaps:** the first click on an administrator window that's visible behind the lock still reaches it before Windows locks. An administrator prompt can be answered in the second before Windows locks. Released versions up to 0.1.0 don't react to prompts at all: the README lists that gap, so take it out with the next Windows release.
+- **Known gaps:** the first click on an administrator window that's visible behind the lock still reaches it before Windows locks. An administrator prompt can be answered in the second before Windows locks.
 - **To check:** locking Windows for administrator windows and crashes in a real lock (only tried without locking so far), signing in to Windows ending Clearlock's lock, the native Release build in a real lock, touchscreens and touchpad gestures (the hooks may not see them), idle CPU of the Release build.
 
 ## Goal

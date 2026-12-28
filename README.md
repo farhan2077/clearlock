@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/farhan2077/clearlock/releases/latest"><img src="https://img.shields.io/github/v/release/farhan2077/clearlock?label=release&amp;color=2F6FEB&amp;labelColor=0E1A33&amp;logo=github&amp;logoColor=white" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-26%2B-2F6FEB?labelColor=0E1A33&amp;logo=apple&amp;logoColor=white" alt="macOS 26 or later">
-  <img src="https://img.shields.io/badge/app%20size-2MB-2F6FEB?labelColor=0E1A33&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHBhdGggZD0iTTEyIDN2MTJNNi41IDEwIDEyIDE1LjUgMTcuNSAxME00IDIwaDE2Ii8%2BPC9zdmc%2B" alt="App size 2 MB">
+  <img src="https://img.shields.io/badge/app%20size-1.2MB-2F6FEB?labelColor=0E1A33&amp;logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI%2BPHBhdGggZD0iTTEyIDN2MTJNNi41IDEwIDEyIDE1LjUgMTcuNSAxME00IDIwaDE2Ii8%2BPC9zdmc%2B" alt="App size 1.2 MB">
 </p>
 
 <p align="center">
@@ -64,7 +64,7 @@ Or download the `.exe` from the [Windows releases](https://github.com/farhan2077
 
 **Don't rely on it to protect a PC yet:**
 
-- Someone at the PC can still answer an administrator prompt ("Do you want to allow this app to make changes?") while it's locked.
+- If an administrator prompt ("Do you want to allow this app to make changes?") opens while it's locked, Clearlock shows Windows' own lock screen instead, but someone at the PC could still answer the prompt in the second before that.
 - If a program running as administrator comes to the front, Clearlock shows Windows' own lock screen instead, but the first click on it can still get through.
 - A keyboard and mouse shared from another computer count as an agent, so they aren't blocked.
 - There are no settings, and it doesn't start with Windows or update itself.

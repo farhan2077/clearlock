@@ -5,7 +5,7 @@ Clearlock keeps a computer awake and locks out everyone but its owner while thei
 | Folder | What | Status | Rules |
 |---|---|---|---|
 | `macos/` | The native macOS menu bar app | Released | `macos/CLAUDE.md` |
-| `windows/` | The Windows app | 0.1.0 preview released, lock only | `windows/CLAUDE.md` |
+| `windows/` | The Windows app | 0.1.1 preview released, lock only | `windows/CLAUDE.md` |
 | `icons/` | The logo: the original SVGs and every icon file made from them | In use | "Logo and icons" below |
 | `site/` | The website, in Astro: two of four sections so far | In progress, not online | `site/CLAUDE.md` |
 | `.signing/` | Signing keys (gitignored, never committed, must be backed up) | | below |

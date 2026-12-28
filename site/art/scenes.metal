@@ -117,7 +117,7 @@ static H hand(float3 p, float3 c, float3 dir, float s, float3 skin, bool point) 
     return mk(d * s, skin, 0.5);
 }
 
-static H catHead(float3 q, bool asleep) {
+static H catHead(float3 q) {
     float3 fur = hex(0xe88a35), dark = hex(0xb95a16), white = hex(0xfff3e2), pink = hex(0xf0929c);
     float head = ell(q, float3(0, 0, 0), float3(1.12, 0.92, 0.88));
     head = smin(head, ell(q, float3(0.52, -0.27, 0.3), float3(0.55, 0.46, 0.5)), 0.3);
@@ -132,21 +132,16 @@ static H catHead(float3 q, bool asleep) {
     float inner = ell(m, float3(0.79, 0.86, 0.34), float3(0.2, 0.36, 0.2));
     ear = smax(ear, -inner, 0.06);
     hd = sm(hd, mk(ear, inner < 0.05 ? pink : fur, 0.75), 0.12);
-    if (asleep) {
-        float at; float shut = bez(m, float3(0.24, 0.06, 0.86), float3(0.42, -0.12, 0.92), float3(0.62, 0.05, 0.72), at) - 0.034;
-        hd = un(hd, mk(shut, hex(0x3a1c0c), 0.6));
-    } else {
-        // Eyes with heavy, unimpressed lids
-        float3 ec = float3(0.42, 0.08, 0.64); float eye = sph(m, ec, 0.275);
-        float2 g = (float2(q.x, q.y) - float2(sign(q.x) * 0.41, 0.03)) ;
-        float3 iris = mix(hex(0xc9d94a), hex(0x8fae2b), smoothstep(0.0, 0.2, length(g)));
-        float3 ecol = length(g / float2(0.085, 0.16)) < 1 ? hex(0x0d0a09) : (length(g) < 0.215 ? iris : hex(0x2a1a10));
-        H eh = mk(eye, ecol, 0.06);
-        float lid = max(sph(m, ec, 0.302), -(q.y - 0.10 - 0.06 * (ax - 0.42) + 0.0) );
-        float low = max(sph(m, ec, 0.296), (q.y + 0.14));
-        hd = sm(hd, mk(min(lid, low), mix(fur, dark, 0.25), 0.75), 0.03);
-        hd = un(hd, eh);
-    }
+    // Eyes with heavy, unimpressed lids
+    float3 ec = float3(0.42, 0.08, 0.64); float eye = sph(m, ec, 0.275);
+    float2 g = (float2(q.x, q.y) - float2(sign(q.x) * 0.41, 0.03)) ;
+    float3 iris = mix(hex(0xc9d94a), hex(0x8fae2b), smoothstep(0.0, 0.2, length(g)));
+    float3 ecol = length(g / float2(0.085, 0.16)) < 1 ? hex(0x0d0a09) : (length(g) < 0.215 ? iris : hex(0x2a1a10));
+    H eh = mk(eye, ecol, 0.06);
+    float lid = max(sph(m, ec, 0.302), -(q.y - 0.10 - 0.06 * (ax - 0.42) + 0.0) );
+    float low = max(sph(m, ec, 0.296), (q.y + 0.14));
+    hd = sm(hd, mk(min(lid, low), mix(fur, dark, 0.25), 0.75), 0.03);
+    hd = un(hd, eh);
     float muz = ell(m, float3(0.19, -0.33, 0.86), float3(0.27, 0.21, 0.2));
     hd = sm(hd, mk(muz, white, 0.75), 0.05);
     hd = sm(hd, mk(sph(q, float3(0, -0.52, 0.76), 0.17), white, 0.75), 0.06);
@@ -181,7 +176,7 @@ static H cat(float3 p, float t) {
     h = sm(h, mk(tail, at > 0.86 ? white : (sin(at * 34) > 0.45 ? dark : fur), 0.75), 0.08);
     // Head
     float3 q = rz(rx(p, 0.05 + 0.08 * e), 0.05 - 0.13 * e);
-    H hd = catHead(q, false);
+    H hd = catHead(q);
     return sm(h, hd, 0.12);
 }
 
@@ -424,64 +419,6 @@ static H racer(float3 p) {
     return un(h, d);
 }
 
-// The same cat, curled up asleep on the desk
-static H sleeper(float3 p) {
-    float3 fur = hex(0xe88a35), dark = hex(0xb95a16), white = hex(0xfff3e2);
-    float body = ell(p, float3(0.25, -0.2, -0.25), float3(1.72, 0.86, 1.08));
-    body = smin(body, ell(p, float3(1.15, -0.25, 0.3), float3(0.82, 0.72, 0.85)), 0.3);
-    body = smin(body, ell(p, float3(-0.85, -0.3, 0.0), float3(0.85, 0.7, 0.85)), 0.3);
-    body = smax(body, -(p.y + 0.95), 0.12);
-    float str = smoothstep(0.5, 0.78, sin(p.x * 6.2 + 0.7 * p.z + 0.6)) * smoothstep(-0.25, 0.1, p.y);
-    H h = mk(body, mix(fur, dark, str), 0.75);
-    for (int i = 0; i < 2; i++) h = sm(h, mk(ell(p, float3(-0.2 + 0.42 * i, -0.8, 1.42 - 0.12 * i), float3(0.36, 0.2, 0.3)), white, 0.75), 0.05);
-    float at; float tail = bez(p, float3(1.75, -0.65, 0.1), float3(2.05, -0.78, 1.95), float3(0.42, -0.74, 1.62), at) - mix(0.23, 0.18, at);
-    h = sm(h, mk(tail, at > 0.84 ? white : (sin(at * 30) > 0.45 ? dark : fur), 0.75), 0.05);
-    float3 q = rz(rx(p - float3(-0.98, -0.12, 0.95), 0.12), 0.2) / 0.92;
-    H hd = catHead(q, true); hd.d *= 0.92;
-    return sm(h, hd, 0.06);
-}
-
-// MARK: The room. The window's panes are left open, so the page can show a live sky through them.
-static H window(float3 p) {
-    float3 white = hex(0xfff8ee), pot = hex(0xee5a45), leaf = hex(0x3f9d63);
-    float2 u = p.xy - float2(0, 0.12); float hole = box2(float2(abs(u.x) - 0.66, abs(u.y) - 0.74), float2(0.575, 0.655), 0.05);
-    float frame = max(max(box2(u, float2(1.45, 1.62), 0.08), -hole), abs(p.z) - 0.13) - 0.015;
-    H h = mk(frame, white, 0.5);
-    h = un(h, mk(box(p - float3(0, -1.6, 0.22), float3(1.68, 0.1, 0.4), 0.05), white, 0.5));
-    float3 k = p - float3(0.86, -1.5, 0.3);
-    float bowl = max(con(k, float3(0, 0.0, 0), float3(0, 0.32, 0), 0.2, 0.27), max(-k.y, k.y - 0.36));
-    h = un(h, mk(bowl, pot, 0.55)); h = un(h, mk(max(length(k.xz) - 0.3, abs(k.y - 0.34) - 0.05) - 0.015, pot, 0.55));
-    for (int i = 0; i < 7; i++) {
-        float a = i * 0.898, o = 0.24 + 0.2 * (i % 2); float3 e = float3(o * cos(a), 0.95 - 0.28 * (i % 2) + 0.1 * sin(a * 2), o * sin(a) * 0.8);
-        float at; float lf = bez(k, float3(0, 0.3, 0), float3(e.x * 0.3, e.y * 0.85, e.z * 0.3), e, at) - (0.03 + 0.075 * sin(3.1 * min(at + 0.04, 1.0)));
-        h = un(h, mk(lf * 0.85, i % 2 ? leaf : leaf * 0.75, 0.5));
-    }
-    return h;
-}
-
-// A wall clock without hands; the page turns them
-static H clock(float3 p) {
-    float r = length(p.xy);
-    H h = mk(length(float2(r - 0.92, p.z)) - 0.12, hex(0x2f6feb), 0.25);
-    h = un(h, mk(max(r - 0.9, abs(p.z + 0.03) - 0.02), hex(0xfffaf2), 0.6));
-    float a = atan2(p.x, p.y), step = 0.5235988, n = round(a / step); float3 q = rz(p, n * step);
-    bool major = int(abs(n)) % 3 == 0;
-    return un(h, mk(box(q - float3(0, 0.7, 0.0), float3(major ? 0.03 : 0.018, major ? 0.085 : 0.045, 0.015), 0.012), hex(0x0e1a33), 0.5));
-}
-
-// A desk lamp leaning over the laptop; t is 0 when it's off and 1 when it's on
-static H lamp(float3 p, float t) {
-    float3 blue = hex(0x2f6feb), lime = hex(0xe9f25f), steel = hex(0xd9dce2);
-    H h = mk(max(length(p.xz) - 0.72, abs(p.y + 1.95) - 0.07) - 0.03, blue, 0.35);
-    float3 a = float3(0.05, -1.85, 0), b = float3(0.72, -0.25, 0), c = float3(-0.35, 1.25, 0), d = normalize(float3(-0.6, -0.8, 0.18));
-    h = un(h, mk(min(cap(p, a, b, 0.05), cap(p, b, c, 0.05)), steel, 0.25, 1));
-    h = un(h, mk(min(sph(p, a, 0.12), min(sph(p, b, 0.13), sph(p, c, 0.13))), lime, 0.35));
-    float3 e = c + d * 1.0; float cone = con(p, c + d * 0.08, e, 0.2, 0.66);
-    float shell = max(abs(cone) - 0.03, dot(p - (c + d * 0.82), d));
-    h = un(h, mk(shell * 0.9, cone < 0 ? hex(0xfff6df) : blue, 0.35));
-    return un(h, mk(sph(p, c + d * 0.62, 0.23), t > 0.5 ? hex(0xfff0b8) : hex(0xf4f1e8), t > 0.5 ? GLOW : 0.3));
-}
-
 static H scene(float3 p, int id, float t) {
     switch (id) {
         case 0: return laptop(p);
@@ -492,10 +429,6 @@ static H scene(float3 p, int id, float t) {
         case 5: return friendHands(p);
         case 6: return coworker(p, t);
         case 7: return parrot(p, t);
-        case 9: return sleeper(p);
-        case 10: return window(p);
-        case 11: return clock(p);
-        case 12: return lamp(p, t);
         default: return racer(p);
     }
 }

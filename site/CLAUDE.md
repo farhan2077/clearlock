@@ -18,7 +18,7 @@ npm run art -- cat # renders one picture again (all of them without a name)
 ## What the site is for
 
 - **For everyone, not only people at work.** It shows what you get from Clearlock, in everyday and funny situations. No technical features, settings or permissions; those stay on GitHub.
-- **Built one step at a time.** The owner approves each section before the next one. The agreed order, and nothing more: the hero, "Leave it on", "Only you get back in" (visitors hold the fingerprint to unlock, peach), Download (all the characters, disappointed, blue). The first two exist. No feature grids, FAQ, how-it-works steps or testimonials.
+- **Only the hero for now** (the owner's decision). The second section, "Leave it on", was built and then taken out; it's in commit `deace94` if it's wanted again. Don't add a section until the owner asks for it, and the owner approves each one before the next. No feature grids, FAQ, how-it-works steps or testimonials.
 - **The headline is the owner's:** "Kids. Cats. Coworkers. All blocked."
 - **Feel:** bold blue and lime, playful, never cheap. The first site was thrown out as "AI slop", and flat hand-drawn characters were rejected as janky.
 
@@ -32,13 +32,6 @@ npm run art -- cat # renders one picture again (all of them without a name)
 - **Visitors are blocked too:** over the screen their pointer becomes the logo, and a click gets "Not you either".
 - **A pause button** is there because the motion never ends. With reduced motion turned on, it's a still picture of the cat.
 - **The cartoon is our own** (a duck in a racing car). Never show a real video site, brand or show.
-
-## "Leave it on"
-
-- **What it says:** you can walk away. Scrolling turns 2 PM into 11:30 PM (`src/scripts/evening.ts`): the sky and the clock follow the scroll, the three jobs finish one by one, the cat falls asleep, and the room goes dark with the lamp on.
-- **The Mac stays locked** the whole time, with the lock pill in the center of the screen.
-- **The colors are the pink tint's light and dark pairs** from `COLORS.md`. The room switches between them in one go, never halfway with the scroll, so the text is always readable.
-- **It's one screen that stays put** while the page scrolls through it. With reduced motion turned on, it's a still picture of the end: late, and everything done.
 
 ## The art
 

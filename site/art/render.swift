@@ -37,10 +37,6 @@ let scenes = [
     Scene(id: 6, name: "coworker", width: 960, height: 760, frames: 6, center: [-1.05, -1.0, 0, 16], fov: 2.7, pitch: 0.06, yaw: -0.4),
     Scene(id: 7, name: "parrot", width: 520, height: 640, frames: 6, center: [0, -0.75, 0, 16], fov: 2.4, pitch: 0.0, yaw: 0.45),
     Scene(id: 8, name: "racer", width: 900, height: 600, frames: 1, center: [0, 0.1, 0, 16], fov: 1.75, pitch: 0.1, yaw: 0.5),
-    Scene(id: 9, name: "sleeper", width: 840, height: 500, frames: 1, center: [0.12, -0.05, 0.3, 16], fov: 1.5, pitch: 0.34, yaw: 0),
-    Scene(id: 10, name: "window", width: 800, height: 860, frames: 1, center: [0, 0, 0, 16], fov: 1.9, pitch: 0, yaw: 0),
-    Scene(id: 11, name: "clock", width: 420, height: 420, frames: 1, center: [0, 0, 0, 16], fov: 1.1, pitch: 0, yaw: 0),
-    Scene(id: 12, name: "lamp", width: 560, height: 860, frames: 2, center: [-0.2, -0.2, 0, 16], fov: 2.1, pitch: 0.2, yaw: 0),
 ]
 
 var args = Array(CommandLine.arguments.dropFirst())

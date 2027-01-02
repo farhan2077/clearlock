@@ -18,12 +18,14 @@ const repo = 'https://github.com/farhan2077/clearlock';
     </p>
   </div>
   <Stage />
+  <footer><a href="https://farhanbinamin.com">Built by <span>Farhan Bin Amin</span></a></footer>
 </section>
 
 <style>
   /* Exactly one screen, whatever the screen. The copy takes what it needs and the stage gets the rest. */
   .hero {
     --side: clamp(20px, 4.4vw, 80px);
+    --top: clamp(12px, 3svh, 28px);
     position: relative;
     isolation: isolate;
     height: 100vh;
@@ -37,7 +39,7 @@ const repo = 'https://github.com/farhan2077/clearlock';
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: clamp(12px, 3svh, 28px) var(--side) 0;
+    padding: var(--top) var(--side) 0;
     z-index: 2;
   }
   header a { color: inherit; font-weight: 600; font-size: 1.0625rem; text-decoration: none; padding: 8px 0; }
@@ -66,7 +68,18 @@ const repo = 'https://github.com/farhan2077/clearlock';
   }
   .button:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--lime-edge); }
   .other { color: inherit; font-size: clamp(1.0625rem, 1.15vw, 1.3125rem); font-weight: 600; text-underline-offset: 4px; text-decoration-thickness: 1.5px; padding: 8px 0; }
+  /* It only looks like a link when pointed at. On the same line as the pause button. */
+  footer { position: absolute; left: var(--side); bottom: 14px; z-index: 2; }
+  footer a { display: flex; align-items: center; gap: 0.28em; min-height: 44px; color: inherit; font-size: 0.9375rem; text-decoration: none; }
+  footer a:is(:hover, :focus-visible) span { text-decoration: underline; text-underline-offset: 4px; }
 
+  /* No free corner on phones and short windows, so it goes under the name at the top */
+  @media (max-width: 900px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape) {
+    header { padding-bottom: 10px; }
+    .logo :global(svg) { translate: 0 9px; }  /* centered on both lines, not only the name */
+    footer { top: calc(var(--top) + 27px); bottom: auto; left: calc(var(--side) + 44px); }
+    footer a { min-height: 28px; font-size: 0.875rem; }
+  }
   @media (max-width: 900px) and (orientation: portrait) {
     .hero { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
     .copy { grid-row: 2; padding: clamp(10px, 2.6svh, 28px) var(--side) 0; }

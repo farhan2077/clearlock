@@ -52,6 +52,7 @@ bun run art cat    # renders one picture again (all of them without a name)
   - **Only the visitor can start it.** Left alone, the hero shows the lock working.
   - Every change to the screen while it's unlocked has to add its own undo in `desk.ts`, or the rewind leaves it behind.
   - All six have their own places while it's unlocked (`.rig.open` in `Stage.astro`).
+- **"Built by Farhan Bin Amin"** links to `farhanbinamin.com` (the owner's request). It's small plain text that only gets its underline when pointed at or focused. It sits in the bottom left corner; on phones and short windows, where the laptop and its visitors take that corner, it's under the name at the top.
 - **A pause button** is there because the motion never ends. With reduced motion turned on, it's a still picture of the cat, and unlocking goes straight to a still picture of the mess, which stays until it's locked.
 - **The video is our own cartoon** (a duck in a racing car), and so are the people, channels and messages. YouTube and Slack are the only real names; never show a real video, show, person or company.
 

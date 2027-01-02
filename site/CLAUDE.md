@@ -19,10 +19,11 @@ bun run art cat    # renders one picture again (all of them without a name)
 
 ## Deploying
 
-- **The Cloudflare adapter builds into `.cloudflare/output/`,** not `dist/`. `wrangler.jsonc` points `npx wrangler deploy` there, which is what Cloudflare runs by default after a push; `cloudflare.config.ts` has the same settings for `cf deploy` (`bun run deploy`). Keep the name and date the same in both.
+- **Everything runs on bun and Cloudflare's `cf` tool,** not npm or Wrangler. A push to `main` makes Cloudflare build and deploy it. Its dashboard (the Worker's Settings > Build) has to say: build command `bun run build`, deploy command `bunx cf deploy --prebuilt`, root directory `site`.
+- **The adapter builds into `.cloudflare/output/`,** and `cloudflare.config.ts` holds the Worker's settings. Don't add a `wrangler.jsonc` or use `wrangler deploy`: Wrangler refuses to deploy this kind of build.
 - **It's one static page:** no image service and no KV database (`astro.config.mjs`), so a deploy adds nothing to the Cloudflare account.
-- **Before pushing a change to any of these, test it:** `bun run build && bunx wrangler deploy --dry-run` has to read about 30 files. A deploy of the wrong folder succeeds with no `index.html`, and that takes the site down.
-- The custom domain is set in Cloudflare's dashboard, not in these files.
+- **Before pushing a change to any of these, test it:** `bun run build && bunx cf deploy --prebuilt --dry-run` has to read about 30 files. A dry run doesn't catch everything, so check the build on GitHub and the live site after the push. A failed deploy leaves the previous version online.
+- The custom domain is set in Cloudflare's dashboard, not in these files. `cf` only changes domains that `cloudflare.config.ts` lists, so it leaves it alone.
 
 ## What the site is for
 

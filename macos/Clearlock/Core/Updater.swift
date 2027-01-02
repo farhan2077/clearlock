@@ -59,13 +59,20 @@ final class Updater {
 
     // MARK: Scheduling
 
-    /// Lets the system pick an energy-efficient moment roughly once a day.
+    static let checkInterval: TimeInterval = 6 * 60 * 60
+
+    /// Whether the last check that got an answer is old enough for another one at launch.
+    static func isCheckDue(lastCheck: Date?, now: Date = Date()) -> Bool {
+        now.timeIntervalSince(lastCheck ?? .distantPast) > checkInterval
+    }
+
+    /// Lets the system pick an energy-efficient moment roughly every 6 hours.
     func scheduleBackgroundChecks() {
         guard isConfigured else { return }
         let scheduler = NSBackgroundActivityScheduler(identifier: AppVariant.current.bundleID + ".update-check")
         scheduler.repeats = true
-        scheduler.interval = 24 * 60 * 60
-        scheduler.tolerance = 4 * 60 * 60
+        scheduler.interval = Self.checkInterval
+        scheduler.tolerance = 60 * 60
         scheduler.qualityOfService = .utility
         scheduler.schedule { completion in
             Task { @MainActor in
@@ -75,8 +82,7 @@ final class Updater {
         }
         self.scheduler = scheduler
 
-        let last = Preferences.shared.lastUpdateCheck ?? .distantPast
-        if Preferences.shared.autoCheckForUpdates, Date().timeIntervalSince(last) > 24 * 60 * 60 {
+        if Preferences.shared.autoCheckForUpdates, Self.isCheckDue(lastCheck: Preferences.shared.lastUpdateCheck) {
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(15))
                 await check(userInitiated: false)
@@ -101,18 +107,11 @@ final class Updater {
         }
         if case .downloading = state { return }
         if case .ready = state, !userInitiated { return }
+        let known: Release? = if case .available(let release) = state { release } else { nil }
         state = .checking
 
         do {
-            var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!)
-            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            request.setValue("Clearlock/\(currentVersion)", forHTTPHeaderField: "User-Agent")
-            request.timeoutInterval = 20
-            let (data, response) = try await URLSession.shared.data(for: request)
-            if let failure = Self.checkFailure(response as? HTTPURLResponse) {
-                throw UpdateError(failure.message(repository: repository))
-            }
-            let check = try Self.evaluate(data, currentVersion: currentVersion)
+            let check = try await Self.findUpdate(in: repository, currentVersion: currentVersion, known: known)
             Preferences.shared.lastUpdateCheck = Date()
             guard case .available(let release) = check else {
                 Preferences.shared.foundVersion = nil
@@ -121,10 +120,52 @@ final class Updater {
             }
             Preferences.shared.foundVersion = release.version
             state = .available(release)
-            ActivityLog.shared.add("arrow.down.circle", "Update \(release.version) available")
+            if release != known { ActivityLog.shared.add("arrow.down.circle", "Update \(release.version) available") }
         } catch {
             state = .failed((error as? UpdateError)?.message ?? error.localizedDescription)
         }
+    }
+
+    /// Asks GitHub's normal website for the latest version, and its API only about a newer one.
+    /// The API allows 60 requests an hour per internet address, shared with everything else
+    /// using that address, so routine checks stay off it. If it refuses, the update is still
+    /// offered, without its notes. `known` is the update an earlier check already found.
+    static func findUpdate(in repository: String, currentVersion: String, known: Release? = nil,
+                           session: URLSession = .shared) async throws -> ReleaseCheck {
+        var page = URLRequest(url: URL(string: "https://github.com/\(repository)/releases/latest")!,
+                              cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        page.httpMethod = "HEAD"
+        page.setValue("Clearlock/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        let pageResponse = try await session.data(for: page).1 as? HTTPURLResponse
+        if let failure = checkFailure(pageResponse) { throw UpdateError(failure.message(repository: repository)) }
+        guard let version = latestVersion(from: pageResponse?.url) else {
+            throw UpdateError(CheckFailure.noReleases.message(repository: repository))
+        }
+        guard isVersion(version, newerThan: currentVersion) else { return .upToDate }
+        if let known, known.version == version { return .available(known) }
+
+        var details = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!)
+        details.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        details.setValue("Clearlock/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        details.timeoutInterval = 20
+        guard let (data, response) = try? await session.data(for: details),
+              checkFailure(response as? HTTPURLResponse) == nil else {
+            return .available(releaseWithoutDetails(version, repository: repository))
+        }
+        return try evaluate(data, currentVersion: currentVersion)
+    }
+
+    /// The version in the address "releases/latest" leads to ("…/releases/tag/v1.2.0"). Nil
+    /// when it leads elsewhere, as it does for a repository without releases.
+    static func latestVersion(from url: URL?) -> String? {
+        (url?.path.firstMatch(of: #/\/releases\/tag\/[vV]?(\d+\.\d+\.\d+)$/#)).map { String($0.1) }
+    }
+
+    /// A release known only by its version. Its files always have the names `release.sh` gives them.
+    static func releaseWithoutDetails(_ version: String, repository: String) -> Release {
+        let releases = "https://github.com/\(repository)/releases"
+        return Release(version: version, notes: "", page: URL(string: "\(releases)/tag/v\(version)")!,
+                       asset: URL(string: "\(releases)/download/v\(version)/Clearlock-\(version).zip")!, size: 0)
     }
 
     // MARK: Download and verify
@@ -161,8 +202,8 @@ final class Updater {
 
     /// Why GitHub didn't answer a check with a release.
     enum CheckFailure: Equatable {
-        /// GitHub allows 60 unauthenticated checks an hour per internet address, which a shared
-        /// address can use up. `resetsAt` is when it allows them again, if GitHub said.
+        /// GitHub is refusing requests from this internet address for now. `resetsAt` is when it
+        /// allows them again, if GitHub said.
         case rateLimited(resetsAt: Date?)
         /// The repository has no published release (or doesn't exist).
         case noReleases
@@ -183,8 +224,8 @@ final class Updater {
         }
     }
 
-    /// Reads a "latest release" response's status: nil when it carries a release.
-    /// GitHub reports its rate limit as 403 or 429, with no checks remaining or a Retry-After.
+    /// Reads a response's status, from GitHub's website or its API: nil when it answered.
+    /// A rate limit is a 429, or a 403 with no requests remaining or a Retry-After.
     static func checkFailure(_ response: HTTPURLResponse?) -> CheckFailure? {
         guard let response else { return .unexpected(statusCode: 0) }
         let code = response.statusCode
@@ -202,7 +243,7 @@ final class Updater {
         return .unexpected(statusCode: code)
     }
 
-    /// Reads GitHub's "latest release" response: a newer version (tag "v1.2.0" or "1.2.0")
+    /// Reads the API's "latest release" response: a newer version (tag "v1.2.0" or "1.2.0")
     /// with a zipped Clearlock.app attached is an update; anything else isn't.
     static func evaluate(_ data: Data, currentVersion: String) throws -> ReleaseCheck {
         let payload = try JSONDecoder().decode(GitHubRelease.self, from: data)

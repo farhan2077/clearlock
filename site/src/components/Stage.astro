@@ -48,9 +48,14 @@ const grip = await strip({ art: hands, frames: 13, width: cast.friend.width });
     <div class="hands" id="hands" {...grip.data} style={`width:${cast.friend.width}%`} hidden aria-hidden="true"><div class="sprite" style={grip.style}></div></div>
     <button class="relock" id="relock" type="button" hidden>Lock it</button>
   </div>
-  <button class="pause" id="pause" type="button" aria-label="Pause the animation">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path class="bars" d="M5 3h3.4v14H5zM11.6 3H15v14h-3.4z" /><path class="play" d="M5.5 2.8v14.4L17 10z" /></svg>
-  </button>
+  <div class="knobs">
+    <button class="sound" id="sound" type="button" aria-label="Sound" aria-pressed="false">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 7.4h3.2L10 3.8v12.4l-4.3-3.6H2.5z" /><path class="waves" d="M12.8 7.3a3.9 3.9 0 0 1 0 5.4M15 5a7 7 0 0 1 0 10" /><path class="off" d="M13 7.7l4.6 4.6M17.6 7.7L13 12.3" /></svg>
+    </button>
+    <button class="pause" id="pause" type="button" aria-label="Pause the animation">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path class="bars" d="M5 3h3.4v14H5zM11.6 3H15v14h-3.4z" /><path class="play" d="M5.5 2.8v14.4L17 10z" /></svg>
+    </button>
+  </div>
 </div>
 
 <style>
@@ -165,11 +170,15 @@ const grip = await strip({ art: hands, frames: 13, width: cast.friend.width });
   @keyframes arrive { from { scale: 0.2; opacity: 0; } }
   @keyframes beckon { to { scale: 1.06; } }
 
-  .pause {
+  .knobs {
     position: absolute;
     right: max(12px, calc(var(--side) - 12px));
     bottom: 14px;
     z-index: 9;
+    display: flex;
+    gap: 8px;
+  }
+  .knobs button {
     width: 44px;
     height: 44px;
     display: grid;
@@ -178,8 +187,10 @@ const grip = await strip({ art: hands, frames: 13, width: cast.friend.width });
     border-radius: 14px;
     background: #0e1a33b8;
   }
-  .pause svg { width: 18px; fill: #fff; }
-  .play, [aria-pressed='true'] .bars { display: none; }
+  .knobs svg { width: 18px; fill: #fff; }
+  .sound svg { width: 21px; }
+  .waves, .off { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+  .play, [aria-pressed='true'] .bars, .sound[aria-pressed='false'] .waves, .sound[aria-pressed='true'] .off { display: none; }
   [aria-pressed='true'] .play { display: inline; }
 
   @media (max-width: 900px) and (orientation: portrait) {

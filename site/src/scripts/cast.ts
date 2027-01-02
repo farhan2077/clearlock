@@ -1,5 +1,6 @@
 // The six visitors: how each one turns up, tries its luck and leaves, and how they all behave once the laptop is unlocked.
 import type { Name } from './desk';
+import type { Sound } from './synth';
 
 /** The order of the pictures in every character's strip (see site/art/render.swift). */
 export const REST = 0, RAISED = 6, TOUCH = 12;
@@ -33,6 +34,8 @@ export interface Actor {
   /** Reacts to being blocked, and gets over it. */
   react: (ms: number) => Promise<unknown>;
   bump: () => void;
+  /** Makes the same sound at a steady pace, like footsteps or wing beats. */
+  beat: (sound: Sound, times: number, every: number, gain?: number, rate?: number) => void;
   /** Goes behind the laptop, or back to its usual place. */
   behind: (yes: boolean) => void;
   wait: (ms: number) => Promise<unknown>;
@@ -89,6 +92,7 @@ export const cast: Record<Name, Visitor> = {
     hit: [30.7, 89], says: ['Paws off, buddy', 'Good dog. Still no'],
     async visit(c) {
       const wag = c.loop([REST, LEFT, REST, RIGHT], 80);
+      c.beat('paw', 4, 262, 0.55, 0.95);
       await c.walk(trot(-120, 0, 4, 5, -2), 1050);
       await c.wait(420);
       wag();
@@ -140,6 +144,7 @@ export const cast: Record<Name, Visitor> = {
   coworker: {
     hit: [46, 51], says: ['Not even for a sec', 'Ask the owner first'],
     async visit(c) {
+      c.beat('step', 3, 350, 0.7);
       await c.move(trot(75, 0, 3, 1.6, 0.8), 1050);
       await c.wait(300);
       await c.flip([BLINK, REST], 120);
@@ -155,6 +160,7 @@ export const cast: Record<Name, Visitor> = {
   parrot: {
     hit: [78.5, 3.5], says: ['No pecking', 'Polly wants a login'],
     async visit(c) {
+      c.beat('flap', 5, 252, 0.8);
       let land = c.loop(FLAP, 42);
       await c.move([{ ...at(-215, -150, 'rotate(10deg)'), easing: 'cubic-bezier(.3,.3,.6,.9)' }, { ...at(-60, -42, 'rotate(5deg)'), offset: 0.6, easing: 'cubic-bezier(.3,.3,.5,1)' }, { ...at(-4, -16, 'rotate(-5deg)'), offset: 0.85, easing: 'ease-in' }, { transform: 'none' }], 1250);
       land();
@@ -168,6 +174,7 @@ export const cast: Record<Name, Visitor> = {
       await c.flip([BLINK, REST], 110);
       await c.wait(260);
       await c.move([{ transform: 'none', easing: SQUASH }, { transform: 'scale(1.04,.92)' }], 150);
+      c.beat('flap', 4, 228, 0.8);
       land = c.loop(FLAP, 38);
       await c.move([{ transform: 'scale(1.04,.92)', easing: 'cubic-bezier(.3,.5,.6,1)' }, { ...at(16, -34, 'rotate(6deg)'), offset: 0.35, easing: 'cubic-bezier(.5,.2,.8,.7)' }, at(190, -185, 'rotate(14deg)')], 1050);
       land();
@@ -251,6 +258,7 @@ export const mob: Record<Name, Looter> = {
       await c.flip([BLINK, REST], 110);
     },
     async rush(c) {
+      c.beat('flap', 2, 228, 0.7);
       const stop = c.loop(FLAP, 38);
       await c.move([{ transform: 'translate(0, 34%)', easing: 'ease-out' }, { transform: 'translate(8%, -30%)' }], 240);
       c.behind(false);

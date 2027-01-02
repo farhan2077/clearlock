@@ -3,6 +3,7 @@
 // Every wait is itself an animation, so pausing the page's animations pauses the whole show, and cancelling them ends it.
 import { type Actor, both, cast, into, mob, out, RAISED, REST, spree, tall, TOUCH } from './cast';
 import { type Name, startDesk } from './desk';
+import { getSound } from './sound';
 
 /** Below this, a touch lands on the keyboard and its rings lie flat. */
 const KEYBOARD = 65;
@@ -11,6 +12,15 @@ const LOCKED = 'Locked by Clearlock', HINT = 'Hold to unlock';
 const HOLD = 900, CHAOS = 7000, PATIENCE = 6000;
 const NAMES = Object.keys(cast) as Name[];
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Runs when something is pressed: as the button goes down with a mouse, and for fingers and keys once it's really a press. */
+const onPress = (element: HTMLElement, run: (event: MouseEvent) => void) => {
+  let mouse = false;
+  element.addEventListener('pointerdown', (event) => {
+    mouse = event.pointerType === 'mouse';
+    if (mouse && !event.button) run(event);
+  });
+  element.addEventListener('click', (event) => { if (!mouse || !event.detail) run(event); });
+};
 /** Lets a promise end early without complaining when nobody is waiting for it. */
 const quiet = <T>(promise: Promise<T>) => (promise.catch(() => {}), promise);
 
@@ -26,6 +36,7 @@ export function start() {
   const wait = (ms: number) => quiet(rig.animate([], { duration: ms }).finished);
   const running = () => (paused ? new Promise<void>((done) => (resume = done)) : undefined);
   const desk = startDesk(() => paused || still);
+  const sound = getSound();
   const box = (name: Name) => rig.querySelector<HTMLElement>(`[data-who=${name}]`)!;
 
   // What the pill says: an answer for a moment, else a hint for whoever is about to press it, else that it's locked
@@ -134,8 +145,15 @@ export function start() {
       },
       bump: () => {
         nudge(0.55);
+        sound.move('land', hit[0]);
         if (phase === 'locked') block(hit[0] + 15, 91);
       },
+      beat: (noise, times, every, gain, rate) => void quiet((async () => {
+        for (let i = 0; i < times; i++) {
+          await wait(every);
+          sound.move(noise, hit[0], gain, rate);
+        }
+      })()),
       behind: (yes) => (who.style.zIndex = yes ? '1' : ''),
       hands: {
         async grab() { hands.hidden = false; await fingers([{ transform: 'scaleY(0)' }, { transform: 'none' }], 240); },
@@ -169,6 +187,7 @@ export function start() {
     const quip = says[Math.floor(Math.random() * says.length)];
     const actor = enter(name, (count) => {
       block(hit[0] + [0, 2, -2, 1][count % 4], hit[1] + [0, 0.6, -0.4, 0.4][count % 4]);
+      if (mine === scene) sound.touch(name, hit[0], !count);
       if (!count) say(quip);
     });
     desk.notice(name);
@@ -271,6 +290,8 @@ export function start() {
     pill.classList.add('welcome');
     message.textContent = 'Welcome back';
     desk.open();
+    // On a phone that hasn't made a sound yet, this waits for the finger to lift
+    sound.play('latch', { late: 450 });
     if (still) {
       // No motion: straight to the damage, and it stays until someone locks it
       exit('cat');
@@ -292,6 +313,7 @@ export function start() {
     try {
       await Promise.all([scatter(false), wait(850)]);
       setOpen(true);
+      sound.scene('open');
       rig.classList.add('open');
       // A quiet second, while the last pictures arrive
       await Promise.all([ready, wait(900)]);
@@ -300,11 +322,22 @@ export function start() {
       const pace = () => Math.max(0.55, 1.05 - ((performance.now() - began) / CHAOS) * 0.5);
       const crowd = (Object.entries(mob) as [Name, (typeof mob)[Name]][]).filter(([name]) => box(name).querySelector<HTMLElement>('.sprite')!.style.backgroundImage);
       const seen = wait(2300);
-      for (const [name, { after, peek, rush }] of crowd) {
+      for (const [order, [name, { after, peek, rush }]] of crowd.entries()) {
         quiet((async () => {
           await wait(after);
           if (mine !== scene) return;
-          const actor = enter(name, () => { nudge(0.25); desk.mess(name); });
+          const x = name === 'dog' ? 90 : cast[name].hit[0];
+          const actor = enter(name, (count) => {
+            // Caught halfway by the lock: this touch doesn't count any more, and it's the last one
+            if (mine !== scene) throw new Error('locked');
+            nudge(0.25);
+            desk.mess(name);
+            // The two first blows: the video turns into geese, and the agent is stopped
+            if (!count && name === 'toddler') sound.play('honk', { x, gain: 0.7, onStage: true });
+            else if (!count && name === 'coworker') sound.play('powerDown', { x, gain: 0.6, onStage: true });
+            else sound.mess(name, x);
+          });
+          sound.peek(x, order);
           await peek(actor);
           await seen;
           await wait(after / 3);
@@ -313,8 +346,10 @@ export function start() {
         })());
       }
       await seen;
+      sound.scene('open');
       await wait(CHAOS);
       desk.stopAgent();
+      sound.play('pile', { onStage: true });
       for (let i = 0; i < 9; i++) {
         desk.popup();
         nudge(0.4);
@@ -322,7 +357,7 @@ export function start() {
       }
       offerLock(focused);
       await wait(PATIENCE);
-      lock();
+      lock(false);
     } catch (error) {
       if (mine === scene) throw error;
     }
@@ -330,13 +365,22 @@ export function start() {
 
   const offerLock = (focus: boolean) => {
     relock.hidden = false;
+    if (!still) {
+      sound.scene('offer');
+      sound.play('offer');
+    }
     if (focus) relock.focus();
   };
 
-  const lock = async () => {
+  const lock = async (pressed: boolean) => {
     if (phase !== 'open') return;
     phase = 'locking';
     if (paused) pause.click();
+    // One clunk, and then nothing: the quiet is the point
+    sound.cut();
+    sound.scene('quiet');
+    sound.play('clunk', { gain: pressed ? 1.3 : 0.65 });
+    if (pressed) sound.engage();
     scene++;
     const focused = document.activeElement === relock;
     relock.hidden = true;
@@ -359,13 +403,20 @@ export function start() {
       message.textContent = screen.clientWidth < 260 ? 'Again, locked' : 'Let’s try that again, locked';
       screen.classList.add('rewind');
       const step = Math.max(16, 1500 / Math.max(1, desk.damage()));
+      const tape = sound.play('tape', { rate: 0.7, gain: 0.22, loop: true, onStage: true });
+      tape.speed(1.6, (step * desk.damage()) / 1000);
       while (desk.undo()) await wait(step);
       await wait(350);
       screen.classList.remove('rewind');
+      tape.stop(25);
+      sound.play('press', { gain: 0.55, rate: 0.85, onStage: true });
     }
     rig.classList.remove('open');
     desk.close();
     phase = 'locked';
+    // The lock stopped the hands, not the work, and that has to be heard too
+    sound.scene('locked');
+    sound.play('carryOn', { delay: still ? 350 : 160, gain: 0.65 });
     speak();
     if (focused) pill.focus();
     if (still) caughtInTheAct();
@@ -374,21 +425,31 @@ export function start() {
       if (phase === 'locked') show(NAMES[Math.floor(Math.random() * NAMES.length)]);
     }
   };
-  relock.addEventListener('click', lock);
+  relock.addEventListener('click', () => lock(true));
+  relock.addEventListener('pointerdown', () => sound.play('press'));
 
   // Holding the fingerprint, with a pointer, a finger or the keyboard
+  let pins: ReturnType<typeof sound.play>[] = [];
   const press = () => {
     if (phase !== 'locked' || holding) return;
     NAMES.forEach(loadVisitor);
     const fill = progress.animate({ strokeDashoffset: [1, 0], opacity: [1, 1] }, { duration: HOLD, fill: 'forwards' });
     holding = fill;
     speak();
+    sound.engage();
+    // Nobody else is heard while the visitor holds on
+    sound.hush(true);
+    // The pins of the lock lift one by one while the ring fills
+    pins = Array.from({ length: 6 }, (_, i) => sound.play('pin', { delay: (i * HOLD) / 6, rate: 1.07 ** i, gain: 0.7 + i * 0.08 }));
     quiet(fill.finished).then(() => { fill.cancel(); unlock(); }, () => {});
   };
   const release = () => {
     if (!holding || phase !== 'locked') return;
     holding.cancel();
     holding = undefined;
+    pins.forEach((pin) => pin.stop());
+    sound.hush(paused);
+    sound.play('slip');
     // A quick click only gets the hint
     say(HINT, 1600);
   };
@@ -426,22 +487,29 @@ export function start() {
 
   const replies = ['Not you either', 'Nice try', 'Hands off, visitor'];
   let tries = 0;
-  screen.addEventListener('click', (event) => {
+  onPress(screen, (event) => {
     if (pill.contains(event.target as Node)) return;
+    const view = screen.getBoundingClientRect();
+    const x = ((event.clientX - view.left) / view.width) * 100, y = ((event.clientY - view.top) / view.height) * 100;
     if (phase === 'open') {
       // Unlocked, the visitor's clicks make a mess too
-      const area = screen.getBoundingClientRect();
-      desk.popup(((event.clientX - area.left) / area.width) * 100, ((event.clientY - area.top) / area.height) * 100);
+      desk.popup(x, y);
+      sound.click(x);
       if (!still) nudge(0.25);
     } else if (phase === 'locked') {
       const area = rig.getBoundingClientRect();
+      sound.engage();
+      sound.knock(x, Math.min(1, Math.hypot(x - 50, y - 50) / 70));
       block(((event.clientX - area.left) / area.width) * 100, ((event.clientY - area.top) / area.height) * 100);
       say(replies[tries++ % replies.length]);
     }
   });
 
-  pause.addEventListener('click', () => {
+  pause.addEventListener('click', (event) => {
     paused = !paused;
+    // Locking and unlocking press this button too, and that's not for anyone's ears
+    if (event.isTrusted) sound.play('tick', { rate: paused ? 0.8 : 1.2 });
+    sound.hush(paused);
     pause.setAttribute('aria-pressed', String(paused));
     pause.setAttribute('aria-label', paused ? 'Play the animation' : 'Pause the animation');
     for (const animation of document.getAnimations()) {
@@ -451,6 +519,9 @@ export function start() {
     }
     if (!paused) resume?.();
   });
+
+  sound.button($('sound'));
+  for (const link of document.querySelectorAll('a')) onPress(link, () => sound.play(link.classList.contains('button') ? 'press' : 'tick'));
 
   /** No motion: one interruption, caught in the act. */
   const caughtInTheAct = () => loadVisitor('cat').then(() => {

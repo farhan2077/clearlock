@@ -1,6 +1,6 @@
 # Clearlock website
 
-A static Astro site in `site/`, built on Cloudflare Workers (Worker `clearlock-web`, Git integration on push, root directory `site`) at `clearlock.farhanbinamin.com`. Going live needs the owner's go-ahead. `.nvmrc` pins Node 24 because Astro needs 22.23.4+. The shared rules are in the repo's root `CLAUDE.md`. Colors are in `COLORS.md`.
+A static Astro site in `site/`, built on Cloudflare Workers (Worker `clearlock-web`, Git integration on push, root directory `site`) at `clearlock.farhanbinamin.com`. Going live needs the owner's go-ahead. `.nvmrc` pins Node 24 because Astro needs 22.23.4+. The shared rules are in the repo's root `CLAUDE.md`. Colors are in `COLORS.md`, sounds in `SOUND.md`.
 
 The decisions below were made with the owner. Don't reverse one without asking first.
 
@@ -53,6 +53,7 @@ bun run art cat    # renders one picture again (all of them without a name)
   - Every change to the screen while it's unlocked has to add its own undo in `desk.ts`, or the rewind leaves it behind.
   - All six have their own places while it's unlocked (`.rig.open` in `Stage.astro`).
 - **"Built by Farhan Bin Amin"** links to `farhanbinamin.com` (the owner's request). It's small plain text that only gets its underline when pointed at or focused. It sits in the bottom left corner; on phones and short windows, where the laptop and its visitors take that corner, it's under the name at the top.
+- **Every interaction has a sound** (the owner's request), made by our own code. `SOUND.md` has the idea, the rules and what plays when; read it before adding or changing one. The speaker button sits beside the pause button and stays there with reduced motion.
 - **A pause button** is there because the motion never ends. With reduced motion turned on, it's a still picture of the cat, and unlocking goes straight to a still picture of the mess, which stays until it's locked.
 - **The video is our own cartoon** (a duck in a racing car), and so are the people, channels and messages. YouTube and Slack are the only real names; never show a real video, show, person or company.
 

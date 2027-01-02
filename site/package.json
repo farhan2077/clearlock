@@ -6,10 +6,15 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "art": "swift art/render.swift"
+    "art": "swift art/render.swift",
+    "deploy": "cf deploy"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
     "@fontsource-variable/gabarito": "^5.3.1",
     "astro": "^7.4.1"
+  },
+  "devDependencies": {
+    "cf": "^1.4.0"
   }
 }

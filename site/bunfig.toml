@@ -1,0 +1,3 @@
+# Run scripts in bun's own shell. macOS's bash can read ~/.bashrc first, which may put an older Node in front.
+[run]
+shell = "bun"

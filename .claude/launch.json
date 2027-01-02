@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "site", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "site", "run", "dev"], "port": 4321 }
+    { "name": "site", "runtimeExecutable": "fnm", "runtimeArgs": ["exec", "--using=site/.nvmrc", "bun", "run", "--cwd", "site", "dev"], "port": 4321 }
   ]
 }

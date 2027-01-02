@@ -1,46 +1,41 @@
-// Plays the interruptions one after another, in random order, forever.
-// Every wait is itself an animation, so pausing the page's animations pauses the whole show.
-
-type Move = [from: string, to: string];
-interface Visitor {
-  enter: Move;
-  leave: string;
-  /** Where each hit lands on the laptop, in percent of its picture. */
-  hit: [x: number, y: number];
-  hits: number;
-  /** What the lock says back. */
-  says: string[];
-  landing?: boolean;
-}
-
-const cast: Record<string, Visitor> = {
-  cat: { enter: ['translateY(-260%)', 'none'], leave: 'translate(140%, -60%) rotate(24deg)', hit: [83, 86], hits: 2, says: ['Not today, kitty', 'Still no, kitty'], landing: true },
-  dog: { enter: ['translateX(-150%)', 'none'], leave: 'translateX(-150%)', hit: [26, 86], hits: 3, says: ['Paws off, buddy', 'Good dog. Still no'] },
-  toddler: { enter: ['translate(-40%, 105%) rotate(-10deg)', 'none'], leave: 'translate(-40%, 105%) rotate(-10deg)', hit: [43, 77], hits: 4, says: ['Nope, little one', 'Smash all you like'] },
-  friend: { enter: ['translateY(75%)', 'none'], leave: 'translateY(75%)', hit: [50, 7], hits: 2, says: ['Nothing to see here', 'You can look, though'] },
-  coworker: { enter: ['translateX(90%)', 'none'], leave: 'translateX(90%)', hit: [48, 80], hits: 3, says: ['Not even for a sec', 'Ask the owner first'] },
-  parrot: { enter: ['translate(260%, -190%) rotate(20deg)', 'none'], leave: 'translate(-320%, -190%) rotate(-16deg)', hit: [72, 7], hits: 4, says: ['No pecking', 'Polly wants a login'] },
-};
+// Plays the interruptions one after another, in random order, forever. Holding the fingerprint unlocks the laptop: then
+// everyone gets at it at once, until it's locked again and the screen rewinds.
+// Every wait is itself an animation, so pausing the page's animations pauses the whole show, and cancelling them ends it.
+import { type Actor, both, cast, into, mob, out, RAISED, REST, spree, tall, TOUCH } from './cast';
+import { type Name, startDesk } from './desk';
 
 /** Below this, a touch lands on the keyboard and its rings lie flat. */
 const KEYBOARD = 65;
-const LOCKED = 'Locked by Clearlock';
+const LOCKED = 'Locked by Clearlock', HINT = 'Hold to unlock';
+/** How long to hold the fingerprint, how long the chaos builds up, and how long it waits for someone to press Lock it. */
+const HOLD = 900, CHAOS = 7000, PATIENCE = 6000;
+const NAMES = Object.keys(cast) as Name[];
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Lets a promise end early without complaining when nobody is waiting for it. */
+const quiet = <T>(promise: Promise<T>) => (promise.catch(() => {}), promise);
 
 export function start() {
-  const rig = $('rig'), screen = $('screen'), pill = $('pill'), message = $('message');
-  const hands = $('hands'), photos = $('photos'), pause = $<HTMLButtonElement>('pause');
+  const rig = $('rig'), machine = $('machine'), screen = $('screen'), pill = $<HTMLButtonElement>('pill'), message = $('message');
+  const progress = $('progress'), hands = $('hands'), pause = $<HTMLButtonElement>('pause'), relock = $<HTMLButtonElement>('relock');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let paused = false, resume: (() => void) | undefined;
+  let phase: 'locked' | 'open' | 'locking' = 'locked';
+  /** Goes up whenever the laptop is unlocked or locked, so whatever was going on knows it's over. */
+  let scene = 0;
 
-  const wait = (ms: number) => rig.animate([], { duration: ms }).finished;
+  const wait = (ms: number) => quiet(rig.animate([], { duration: ms }).finished);
   const running = () => (paused ? new Promise<void>((done) => (resume = done)) : undefined);
+  const desk = startDesk(() => paused || still);
+  const box = (name: Name) => rig.querySelector<HTMLElement>(`[data-who=${name}]`)!;
 
-  let calm = 0;
-  const say = (text: string) => {
-    message.textContent = text;
+  // What the pill says: an answer for a moment, else a hint for whoever is about to press it, else that it's locked
+  let answer = '', calm = 0, near = false, holding: Animation | undefined;
+  const speak = () => (message.textContent = holding ? 'Keep holding' : answer || (near ? HINT : LOCKED));
+  const say = (text: string, ms = 2300) => {
+    answer = text;
+    speak();
     clearTimeout(calm);
-    calm = window.setTimeout(() => (message.textContent = LOCKED), 2300);
+    calm = window.setTimeout(() => { answer = ''; speak(); }, ms);
   };
 
   // The glass holds: rings spread from the touch and the lock shakes its head
@@ -53,62 +48,147 @@ export function start() {
       ring.style.top = `${y}%`;
       rig.append(ring);
       const tilt = y > KEYBOARD ? 'scaleY(.36)' : '';
-      ring.animate([{ transform: `${tilt} scale(.1)`, opacity: 0.95 }, { transform: `${tilt} scale(1)`, opacity: 0 }], { duration: 620, delay, easing: 'cubic-bezier(.2,.7,.3,1)' }).finished.then(() => ring.remove());
+      const gone = () => ring.remove();
+      ring.animate([{ transform: `${tilt} scale(.1)`, opacity: 0.95 }, { transform: `${tilt} scale(1)`, opacity: 0 }], { duration: 620, delay, easing: 'cubic-bezier(.2,.7,.3,1)' }).finished.then(gone, gone);
     }
     pill.animate([0, -7, 6, -4, 2, 0].map((d) => ({ transform: `translate(calc(-50% + ${d}px), -50%)` })), 340);
   };
+  const nudge = (percent: number) => machine.animate([{ transform: 'none' }, { transform: `translateY(${percent}%)` }, { transform: `translateY(${-percent * 0.3}%)` }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
 
-  const load = async (name: string) => {
-    const who = rig.querySelector<HTMLElement>(`[data-who=${name}]`)!;
-    const sprite = who.firstElementChild as HTMLElement;
-    if (!sprite.style.backgroundImage) {
+  /** Loads a strip, at half size where that's sharp enough. A strip that's already on its way isn't loaded twice. */
+  const loading = new Map<HTMLElement, Promise<void>>();
+  const load = (box: HTMLElement) => {
+    const start = async () => {
+      const sprite = box.querySelector<HTMLElement>('.sprite')!;
+      const { src, small, half, frames, width } = box.dataset as Record<string, string>;
+      const needed = (rig.clientWidth * Number(width) / 100) * devicePixelRatio;
       const image = new Image();
-      image.src = who.dataset.src!;
+      image.src = needed <= Number(half) * 1.15 ? small : src;
       await image.decode();
+      sprite.style.backgroundSize = `${Number(frames) * 100}% 100%`;
       sprite.style.backgroundImage = `url("${image.src}")`;
-    }
-    return { who, sprite };
+    };
+    if (!loading.has(box)) loading.set(box, start().catch((error) => { loading.delete(box); throw error; }));
+    return quiet(loading.get(box)!);
+  };
+  const loadVisitor = (name: Name) => quiet(Promise.all([load(box(name)), name === 'friend' && load(hands)]));
+
+  /** Shows a strip's pictures one after another and stays on the last one. */
+  const strip = (box: HTMLElement) => {
+    const sprite = box.querySelector<HTMLElement>('.sprite')!, last = Number(box.dataset.frames) - 1;
+    const x = (frame: number) => `${(Math.min(frame, last) / last) * 100}%`;
+    const play = (frames: number[], ms: number, iterations = 1) =>
+      sprite.animate({ backgroundPositionX: [...frames, frames[frames.length - 1]].map(x), easing: 'step-end' }, { duration: ms, iterations });
+    return {
+      show: (frame: number) => (sprite.style.backgroundPositionX = x(frame)),
+      play(frames: number[], ms: number) {
+        const run = play(frames, ms);
+        this.show(frames[frames.length - 1]);
+        return quiet(run.finished);
+      },
+      loop(frames: number[], ms: number) {
+        const run = play(frames, ms * frames.length, Infinity);
+        this.show(REST);
+        return () => run.cancel();
+      },
+    };
   };
 
-  const visit = async (name: string) => {
-    const { enter, leave, hit, hits, says, landing } = cast[name];
-    const { who, sprite } = await load(name);
-    const frames = (forward: boolean, ms: number) =>
-      sprite.animate({ backgroundPositionX: forward ? ['0%', '100%'] : ['100%', '0%'] }, { duration: ms, easing: 'steps(6, jump-none)', fill: 'forwards' }).finished;
+  /** Puts a visitor on stage, out of sight, ready to act. `touch` is called whenever it touches the laptop. */
+  const enter = (name: Name, touch: (count: number) => void): Actor => {
+    const { hit } = cast[name], who = box(name);
+    const body = who.querySelector<HTMLElement>('.body')!, ground = who.querySelector<HTMLElement>('.ground');
+    const strips = [strip(who), ...(name === 'friend' ? [strip(hands)] : [])];
+    let touches = 0;
 
+    const act: Actor['act'] = (from, to, ms, ease = both) => {
+      const steps = Math.max(2, Math.round(ms / 16));
+      const frames = Array.from({ length: steps }, (_, i) => Math.round(from + (to - from) * ease((i + 1) / steps)));
+      return quiet(Promise.all(strips.map((s) => s.play(frames, ms))));
+    };
+    const move: Actor['move'] = (frames, ms, easing = 'linear') => {
+      const run = body.animate(frames, { duration: ms, easing, fill: 'forwards' });
+      body.style.transform = String(frames[frames.length - 1].transform);
+      return quiet(run.finished.then(() => run.cancel()));
+    };
+    const fingers = (frames: Keyframe[], ms: number) => quiet(hands.animate(frames, { duration: ms, easing: 'cubic-bezier(.3,.6,.4,1.2)' }).finished);
+
+    for (const s of strips) s.show(REST);
+    body.style.transform = 'translate(0, -999%)';
     who.hidden = false;
-    if (landing) {
-      await who.animate([{ transform: enter[0], easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'none', offset: 0.62 }, { transform: 'scale(1.09,.88)', offset: 0.74 }, { transform: 'scale(.97,1.04)', offset: 0.88 }, { transform: 'none' }], { duration: 820 }).finished;
-      block(hit[0], hit[1]);
-    } else {
-      await who.animate({ transform: enter }, { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1.12)' }).finished;
-    }
-    if (name === 'friend') {
-      hands.hidden = false;
-      hands.animate({ transform: ['translateY(-9%)', 'none'], opacity: [0, 1] }, { duration: 170, easing: 'ease-out' });
-    }
-    await wait(420);
-    const quip = says[Math.floor(Math.random() * says.length)];
-    for (let i = 0; i < hits; i++) {
-      await frames(true, name === 'friend' ? 420 : 170);
-      block(hit[0] + (i % 2 ? 3 : -2), hit[1]);
-      if (i === 0) say(quip);
-      await frames(false, name === 'friend' ? 520 : 230);
-      await wait(i === hits - 1 ? 900 : 90);
-    }
-    if (name === 'friend') {
-      await hands.animate({ transform: ['none', 'translateY(-9%)'], opacity: [1, 0] }, { duration: 140 }).finished;
-      hands.hidden = true;
-    }
-    await who.animate({ transform: ['none', leave] }, { duration: 560, easing: 'cubic-bezier(.6,0,.9,.5)' }).finished;
+    return {
+      act, move, wait,
+      flip: (frames, ms) => strips[0].play(frames, ms * frames.length),
+      loop: (frames, ms) => strips[0].loop(frames, ms),
+      walk(frames, ms) {
+        const flat = frames.map((k) => ({ ...k, transform: String(k.transform).replace(/, [^)]*\).*/, ', 0)') }));
+        ground?.animate(flat, { duration: ms, fill: 'forwards' });
+        return move(frames, ms);
+      },
+      ground: (from, to, ms) => ground?.animate([{ opacity: from, transform: `scale(${0.5 + from / 2})` }, { opacity: to, transform: `scale(${0.5 + to / 2})` }], { duration: ms, easing: 'ease-in', fill: 'forwards' }),
+      async react(ms) {
+        const last = Number(who.dataset.frames) - 1;
+        await strips[0].play([last - 2, last - 1, last], 150);
+        await wait(ms);
+        await strips[0].play([last - 1, last - 2, REST], 170);
+      },
+      bump: () => {
+        nudge(0.55);
+        if (phase === 'locked') block(hit[0] + 15, 91);
+      },
+      behind: (yes) => (who.style.zIndex = yes ? '1' : ''),
+      hands: {
+        async grab() { hands.hidden = false; await fingers([{ transform: 'scaleY(0)' }, { transform: 'none' }], 240); },
+        async release() { await fingers([{ transform: 'none' }, { transform: 'scaleY(0)' }], 190); hands.hidden = true; },
+      },
+      async tries(pauses, speed = 1) {
+        for (const [i, hold] of pauses.entries()) {
+          await act(i ? RAISED + 1 : REST, RAISED, (i ? 40 : 260) * speed, out);
+          await wait(hold);
+          await act(RAISED, TOUCH, 105 * speed, into);
+          touch(touches++);
+          await wait(80);
+          await act(TOUCH, i === pauses.length - 1 ? REST : RAISED + 1, (i === pauses.length - 1 ? 340 : 170) * speed, both);
+        }
+      },
+    };
+  };
+  const exit = (name: Name) => {
+    const who = box(name);
     who.hidden = true;
+    who.style.zIndex = '';
+    if (name === 'friend') hands.hidden = true;
+    for (const part of who.querySelectorAll('.body, .ground')) part.getAnimations().forEach((a) => a.cancel());
   };
 
-  const show = async () => {
-    // The cat goes first; after that, everyone turns up once per round in a new order
-    let next = ['cat'], last = '';
+  /** One visitor, on its own, while the laptop is locked. */
+  const visit = async (name: Name, mine: number) => {
+    const { hit, says, visit } = cast[name];
+    await loadVisitor(name);
+    if (mine !== scene) return;
+    const quip = says[Math.floor(Math.random() * says.length)];
+    const actor = enter(name, (count) => {
+      block(hit[0] + [0, 2, -2, 1][count % 4], hit[1] + [0, 0.6, -0.4, 0.4][count % 4]);
+      if (!count) say(quip);
+    });
+    desk.notice(name);
+    try {
+      await visit(actor);
+    } finally {
+      exit(name);
+    }
+  };
+
+  /** Everyone, one at a time, until the laptop is unlocked. */
+  const show = async (first: Name) => {
+    const mine = ++scene;
+    // While developing, /?who=dog plays only the dog
+    const only = import.meta.env.DEV ? (new URLSearchParams(location.search).get('who') as Name | null) : null;
+    // Everyone turns up once per round, in a new order each time
+    let next: Name[] = [only ?? first], last: Name | undefined;
     const shuffle = () => {
-      const names = Object.keys(cast);
+      const names = [...NAMES];
+      if (only) return [only];
       for (let i = names.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [names[i], names[j]] = [names[j], names[i]];
@@ -116,32 +196,248 @@ export function start() {
       if (names[0] === last) names.push(names.shift()!);
       return names;
     };
-    await wait(700);
-    for (;;) {
-      const name = next.shift()!;
-      last = name;
-      if (!next.length) next = shuffle();
-      load(next[0]).catch(() => {});
-      await running();
-      // Art that didn't load is skipped, not shown broken
-      await visit(name).catch(() => wait(1500));
-      await wait(500 + Math.random() * 700);
+    try {
+      await wait(700);
+      while (mine === scene) {
+        const name = next.shift()!;
+        last = name;
+        if (!next.length) next = shuffle();
+        loadVisitor(next[0]);
+        await running();
+        if (mine !== scene) return;
+        // Art that didn't load is skipped, not shown broken
+        await visit(name, mine).catch(() => mine === scene && wait(1500));
+        if (mine !== scene) return;
+        // Touch screens can't hover, so the lock says how to open it between visitors
+        if (matchMedia('(hover: none)').matches) say(HINT, 1500);
+        await wait(500 + Math.random() * 700);
+      }
+    } catch (error) {
+      if (mine === scene) throw error;
     }
   };
 
-  let count = 1204;
-  setInterval(() => {
-    if (paused || still) return;
-    count = count >= 1860 ? 1 : count + 1 + Math.floor(Math.random() * 3);
-    photos.textContent = `${Math.min(count, 1860).toLocaleString('en-US')} of 1,860`;
-  }, 700);
+  /** Stops everything mid-move and sends whoever is on stage running. */
+  const scatter = async (startled: boolean) => {
+    const found = NAMES.filter((name) => !box(name).hidden).map((name) => {
+      const body = box(name).querySelector<HTMLElement>('.body')!;
+      return { name, body, from: getComputedStyle(body).transform, gripping: name === 'friend' && !hands.hidden, behind: box(name).style.zIndex };
+    });
+    for (const a of rig.getAnimations({ subtree: true })) if (!(a instanceof CSSAnimation || a instanceof CSSTransition)) a.cancel();
+    // Let the scenes that were cut short clean up first
+    await new Promise((done) => setTimeout(done));
+    await Promise.all(found.map(async ({ name, body, from, gripping, behind }, i) => {
+      const who = box(name), pictures = strip(who);
+      who.hidden = false;
+      who.style.zIndex = behind;
+      if (gripping) hands.hidden = false;
+      body.style.transform = from;
+      try {
+        // Bounced off the glass
+        if (startled) {
+          const last = Number(who.dataset.frames) - 1;
+          if (name !== 'friend') pictures.show(last);
+          const start = from === 'none' ? '' : from;
+          await body.animate([{ transform: from, easing: 'cubic-bezier(.1,.8,.3,1)' }, { transform: `${start} ${tall.includes(name) ? 'scale(1.04, .93)' : 'translateY(-9%) scale(1.03, .95)'}`, offset: 0.5, easing: 'ease-in' }, { transform: from }], 320).finished;
+          await wait(140 + i * 45);
+        }
+        if (name === 'parrot') pictures.loop([14, 15, 16, 17, 16, 15], 36);
+        const flee = phase === 'open' && name === 'cat' ? [{ transform: 'translate(150%, 60%) rotate(28deg)' }] : phase === 'open' && name === 'dog' ? [{ transform: 'translate(-130%, 0)' }] : mob[name].flee;
+        who.querySelector('.ground')?.animate({ opacity: [1, 0] }, { duration: 200, fill: 'forwards' });
+        if (gripping) quiet(hands.animate([{ transform: 'none' }, { transform: 'scaleY(0)' }], { duration: 190, delay: 160, fill: 'forwards' }).finished).then((a) => { hands.hidden = true; a.cancel(); });
+        await body.animate([{ transform: from, easing: 'cubic-bezier(.4,0,.8,.6)' }, ...flee], { duration: name === 'cat' ? 560 : 430, fill: 'forwards' }).finished;
+      } finally {
+        exit(name);
+        who.getAnimations({ subtree: true }).forEach((a) => a instanceof CSSAnimation || a.cancel());
+      }
+    }));
+  };
+
+  const setOpen = (open: boolean) => {
+    screen.classList.toggle('open', open);
+    pill.disabled = open;
+  };
+
+  const unlock = async () => {
+    if (phase !== 'locked') return;
+    phase = 'open';
+    if (paused) pause.click();
+    const mine = ++scene, focused = document.activeElement === pill;
+    const ready = Promise.race([Promise.allSettled(NAMES.map(loadVisitor)), new Promise((done) => setTimeout(done, 3000))]);
+    near = false;
+    holding = undefined;
+    answer = '';
+    clearTimeout(calm);
+    pill.classList.add('welcome');
+    message.textContent = 'Welcome back';
+    desk.open();
+    if (still) {
+      // No motion: straight to the damage, and it stays until someone locks it
+      exit('cat');
+      setOpen(true);
+      for (let i = 0; i < 4; i++) for (const name of NAMES) desk.mess(name);
+      for (let i = 0; i < 6; i++) desk.popup();
+      await ready;
+      rig.classList.add('open');
+      for (const name of NAMES) {
+        box(name).hidden = false;
+        strip(box(name)).show(TOUCH);
+        box(name).querySelector<HTMLElement>('.body')!.style.transform = 'none';
+      }
+      strip(hands).show(TOUCH);
+      hands.hidden = false;
+      offerLock(focused);
+      return;
+    }
+    try {
+      await Promise.all([scatter(false), wait(850)]);
+      setOpen(true);
+      rig.classList.add('open');
+      // A quiet second, while the last pictures arrive
+      await Promise.all([ready, wait(900)]);
+      if (mine !== scene) return;
+      const began = performance.now();
+      const pace = () => Math.max(0.55, 1.05 - ((performance.now() - began) / CHAOS) * 0.5);
+      const crowd = (Object.entries(mob) as [Name, (typeof mob)[Name]][]).filter(([name]) => box(name).querySelector<HTMLElement>('.sprite')!.style.backgroundImage);
+      const seen = wait(2300);
+      for (const [name, { after, peek, rush }] of crowd) {
+        quiet((async () => {
+          await wait(after);
+          if (mine !== scene) return;
+          const actor = enter(name, () => { nudge(0.25); desk.mess(name); });
+          await peek(actor);
+          await seen;
+          await wait(after / 3);
+          await rush(actor);
+          await spree(actor, name, pace);
+        })());
+      }
+      await seen;
+      await wait(CHAOS);
+      desk.stopAgent();
+      for (let i = 0; i < 9; i++) {
+        desk.popup();
+        nudge(0.4);
+        await wait(80);
+      }
+      offerLock(focused);
+      await wait(PATIENCE);
+      lock();
+    } catch (error) {
+      if (mine === scene) throw error;
+    }
+  };
+
+  const offerLock = (focus: boolean) => {
+    relock.hidden = false;
+    if (focus) relock.focus();
+  };
+
+  const lock = async () => {
+    if (phase !== 'open') return;
+    phase = 'locking';
+    if (paused) pause.click();
+    scene++;
+    const focused = document.activeElement === relock;
+    relock.hidden = true;
+    setOpen(false);
+    pill.classList.remove('welcome');
+    speak();
+    if (still) {
+      NAMES.forEach(exit);
+      while (desk.undo());
+    } else {
+      const running = scatter(true);
+      // scatter stops every animation on the stage first, so the glass comes down after it
+      await new Promise((done) => setTimeout(done));
+      pill.animate([{ transform: 'translate(-50%, -50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1.12)', opacity: 1, offset: 0.6 }, { transform: 'translate(-50%, -50%)' }], { duration: 320, easing: 'ease-out' });
+      for (const [x, y] of [[24, 22], [50, 34], [78, 20], [30, 52], [72, 50]]) block(x, y);
+      await running;
+      await wait(250);
+      // The app can't undo what they did, so this is plainly a tape being rewound
+      clearTimeout(calm);
+      message.textContent = screen.clientWidth < 260 ? 'Again, locked' : 'Let’s try that again, locked';
+      screen.classList.add('rewind');
+      const step = Math.max(16, 1500 / Math.max(1, desk.damage()));
+      while (desk.undo()) await wait(step);
+      await wait(350);
+      screen.classList.remove('rewind');
+    }
+    rig.classList.remove('open');
+    desk.close();
+    phase = 'locked';
+    speak();
+    if (focused) pill.focus();
+    if (still) caughtInTheAct();
+    else {
+      await wait(900);
+      if (phase === 'locked') show(NAMES[Math.floor(Math.random() * NAMES.length)]);
+    }
+  };
+  relock.addEventListener('click', lock);
+
+  // Holding the fingerprint, with a pointer, a finger or the keyboard
+  const press = () => {
+    if (phase !== 'locked' || holding) return;
+    NAMES.forEach(loadVisitor);
+    const fill = progress.animate({ strokeDashoffset: [1, 0], opacity: [1, 1] }, { duration: HOLD, fill: 'forwards' });
+    holding = fill;
+    speak();
+    quiet(fill.finished).then(() => { fill.cancel(); unlock(); }, () => {});
+  };
+  const release = () => {
+    if (!holding || phase !== 'locked') return;
+    holding.cancel();
+    holding = undefined;
+    // A quick click only gets the hint
+    say(HINT, 1600);
+  };
+  pill.addEventListener('pointerdown', (event) => {
+    if (event.button) return;
+    pill.setPointerCapture(event.pointerId);
+    press();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'blur']) pill.addEventListener(type, release);
+  pill.addEventListener('contextmenu', (event) => event.preventDefault());
+  const isPress = (event: KeyboardEvent) => event.key === ' ' || event.key === 'Enter';
+  pill.addEventListener('keydown', (event) => {
+    if (!isPress(event)) return;
+    event.preventDefault();
+    if (!event.repeat) press();
+  });
+  pill.addEventListener('keyup', (event) => {
+    if (!isPress(event)) return;
+    event.preventDefault();
+    release();
+  });
+  // Screen readers click without holding
+  pill.addEventListener('click', (event) => { if (!event.detail) unlock(); });
+  for (const type of ['pointerenter', 'focus']) pill.addEventListener(type, (event) => {
+    if (event instanceof PointerEvent && event.pointerType === 'touch') return;
+    near = phase === 'locked';
+    if (!near) return;
+    answer = '';
+    speak();
+  });
+  for (const type of ['pointerleave', 'blur']) pill.addEventListener(type, () => {
+    near = false;
+    if (phase === 'locked') speak();
+  });
 
   const replies = ['Not you either', 'Nice try', 'Hands off, visitor'];
   let tries = 0;
   screen.addEventListener('click', (event) => {
-    const box = rig.getBoundingClientRect();
-    block(((event.clientX - box.left) / box.width) * 100, ((event.clientY - box.top) / box.height) * 100);
-    say(replies[tries++ % replies.length]);
+    if (pill.contains(event.target as Node)) return;
+    if (phase === 'open') {
+      // Unlocked, the visitor's clicks make a mess too
+      const area = screen.getBoundingClientRect();
+      desk.popup(((event.clientX - area.left) / area.width) * 100, ((event.clientY - area.top) / area.height) * 100);
+      if (!still) nudge(0.25);
+    } else if (phase === 'locked') {
+      const area = rig.getBoundingClientRect();
+      block(((event.clientX - area.left) / area.width) * 100, ((event.clientY - area.top) / area.height) * 100);
+      say(replies[tries++ % replies.length]);
+    }
   });
 
   pause.addEventListener('click', () => {
@@ -156,14 +452,16 @@ export function start() {
     if (!paused) resume?.();
   });
 
-  if (still) {
-    // No motion: one interruption, caught in the act
-    load('cat').then(({ who, sprite }) => {
-      who.hidden = false;
-      sprite.style.backgroundPositionX = '100%';
-      message.textContent = cast.cat.says[0];
-    });
-  } else {
-    show();
-  }
+  /** No motion: one interruption, caught in the act. */
+  const caughtInTheAct = () => loadVisitor('cat').then(() => {
+    if (phase !== 'locked') return;
+    box('cat').hidden = false;
+    box('cat').querySelector<HTMLElement>('.body')!.style.transform = 'none';
+    strip(box('cat')).show(TOUCH);
+    answer = cast.cat.says[0];
+    speak();
+  });
+
+  if (still) caughtInTheAct();
+  else show('cat');
 }

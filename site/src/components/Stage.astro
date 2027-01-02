@@ -1,6 +1,6 @@
 ---
 // The laptop and everyone who tries to touch it. The art is rendered by site/art/render.swift.
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import laptop from '../assets/art/laptop.webp';
 import hands from '../assets/art/friend-hands.webp';
 import cat from '../assets/art/cat.webp';
@@ -11,23 +11,44 @@ import coworker from '../assets/art/coworker.webp';
 import parrot from '../assets/art/parrot.webp';
 import Screen from './Screen.astro';
 
-const FRAMES = 6;
-const cast = { cat, dog, toddler, friend, coworker, parrot };
+// How many pictures each strip has, and how wide one is on the stage, in percent of the laptop. The order is in site/art/render.swift.
+const cast = {
+  cat: { art: cat, frames: 19, width: 42.8 },
+  dog: { art: dog, frames: 19, width: 53.4 },
+  toddler: { art: toddler, frames: 17, width: 70 },
+  friend: { art: friend, frames: 16, width: 45 },
+  coworker: { art: coworker, frames: 17, width: 80 },
+  parrot: { art: parrot, frames: 21, width: 34.5 },
+};
+/** What the script needs to load a strip, with a half-size copy for small screens. */
+const strip = async ({ art, frames, width }) => {
+  const small = await getImage({ src: art, width: Math.round(art.width / 2) });
+  return {
+    data: { 'data-src': art.src, 'data-small': small.src, 'data-half': art.width / frames / 2, 'data-frames': frames, 'data-width': width },
+    style: `aspect-ratio:${art.width / frames}/${art.height}`,
+  };
+};
+const strips = await Promise.all(Object.entries(cast).map(async ([name, who]) => ({ name, width: who.width, ...(await strip(who)) })));
+const grip = await strip({ art: hands, frames: 13, width: cast.friend.width });
 ---
 <div class="stage" id="stage">
   <div class="halo"></div>
   <div class="rig" id="rig">
     <div class="shadow"></div>
-    {Object.entries(cast).map(([name, art]) => (
-      <div class={`who ${name}`} data-who={name} data-src={art.src} hidden aria-hidden="true">
-        <div class="sprite" style={`aspect-ratio:${art.width / FRAMES}/${art.height}`}></div>
+    <div class="machine" id="machine">
+      <Image class="laptop" src={laptop} alt="A locked laptop. A video, a coding agent and a team chat keep going on its screen." widths={[480, 800, 1200, 1700, 2136]} sizes="(max-width: 900px) and (orientation: portrait) 90vw, 55vw" loading="eager" fetchpriority="high" />
+      <Screen />
+    </div>
+    {strips.map(({ name, width, data, style }) => (
+      <div class={`who ${name}`} data-who={name} {...data} style={`width:${width}%`} hidden aria-hidden="true">
+        {['cat', 'dog'].includes(name) && <div class="ground"></div>}
+        <div class="body"><div class="sprite" style={style}></div></div>
       </div>
     ))}
-    <Image class="laptop" src={laptop} alt="A locked laptop. A cartoon, a download and an AI agent keep running on its screen." widths={[480, 800, 1200, 1700, 2136]} sizes="(max-width: 900px) and (orientation: portrait) 90vw, 55vw" loading="eager" fetchpriority="high" />
-    <Screen />
-    <img class="hands" id="hands" src={hands.src} width={hands.width} height={hands.height} alt="" hidden />
+    <div class="hands" id="hands" {...grip.data} style={`width:${cast.friend.width}%`} hidden aria-hidden="true"><div class="sprite" style={grip.style}></div></div>
+    <button class="relock" id="relock" type="button" hidden>Lock it</button>
   </div>
-  <button id="pause" type="button" aria-label="Pause the animation">
+  <button class="pause" id="pause" type="button" aria-label="Pause the animation">
     <svg viewBox="0 0 20 20" aria-hidden="true"><path class="bars" d="M5 3h3.4v14H5zM11.6 3H15v14h-3.4z" /><path class="play" d="M5.5 2.8v14.4L17 10z" /></svg>
   </button>
 </div>
@@ -51,7 +72,8 @@ const cast = { cat, dog, toddler, friend, coworker, parrot };
     aspect-ratio: 2136 / 1920;
     transform: translateX(-51%);
   }
-  .laptop { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+  .machine { position: absolute; inset: 0; z-index: 2; }
+  .laptop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .halo {
     --d: calc(var(--fit) * 1.28);
     position: absolute;
@@ -72,35 +94,82 @@ const cast = { cat, dog, toddler, friend, coworker, parrot };
     border-radius: 50%;
     background: radial-gradient(closest-side, #0a2a66b0, #0a2a6600);
   }
-  .who { position: absolute; z-index: 4; pointer-events: none; will-change: transform; }
+  .who, .hands { position: absolute; z-index: 4; pointer-events: none; }
   .who[hidden], .hands[hidden] { display: none; }
-  .sprite { width: 100%; background-size: 600% 100%; background-repeat: no-repeat; }
-  .cat { width: 36%; right: 1%; bottom: 5%; transform-origin: 45% 100%; }
-  .dog { width: 45%; left: -13%; bottom: calc(var(--gap) * -0.45); }
-  .toddler { width: 70%; left: -23%; bottom: calc(var(--gap) * -1 - 1px); }
-  .coworker { width: 80%; right: -24%; bottom: calc(var(--gap) * -1 - 1px); }
-  .parrot { width: 26%; left: 58%; bottom: 95.5%; }
-  .friend, .hands { width: 45%; left: 27%; bottom: 89.6%; }
+  .body { position: relative; will-change: transform; }
+  .sprite { width: 100%; background-repeat: no-repeat; animation: breathe 2.6s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+  .hands .sprite { animation: none; }
+  @keyframes breathe { to { transform: scale(0.997, 1.011); } }
+  /* What they sit on gets a soft shadow, which stays put when they jump */
+  .ground { position: absolute; inset: 0; transform-origin: 48% 96%; }
+  .ground::before { content: ''; position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #0a1f4d99, #0a1f4d55 55%, #0a1f4d00); }
+  .cat { right: -1%; bottom: 9%; }
+  .cat .body { transform-origin: 48% 96%; }
+  .cat .ground::before { left: 14%; width: 68%; bottom: 1%; height: 12%; }
+  .dog { left: -19%; bottom: calc(var(--gap) * -0.45); }
+  .dog .body { transform-origin: 48% 96%; }
+  .dog .ground::before { left: 8%; width: 78%; bottom: 0; height: 13%; }
+  .toddler { left: -23%; bottom: calc(var(--gap) * -1 - 1px); }
+  .toddler .body, .coworker .body { transform-origin: 50% 100%; }
+  .coworker { right: -24%; bottom: calc(var(--gap) * -1 - 1px); }
+  .parrot { left: 53.9%; bottom: 93.6%; }
+  .parrot .body { transform-origin: 48% 92%; }
+  .friend, .hands { left: 27%; bottom: 89.6%; }
   .friend { z-index: 1; }
-  .hands { position: absolute; height: auto; z-index: 4; pointer-events: none; }
+  /* Fingers curl over from the lid's top edge */
+  .hands { transform-origin: 50% 80%; }
 
   .rig :global(.ring) {
     position: absolute;
-    z-index: 5;
+    z-index: 3;
     width: 24%;
     aspect-ratio: 1;
     margin: -12% 0 0 -12%;
     border-radius: 50%;
     border: calc(var(--L) * 0.007) solid #fff;
+    box-shadow: 0 0 0 1px #2f6feb66, inset 0 0 0 1px #2f6feb66;  /* so it shows on white windows too */
     opacity: 0;
     pointer-events: none;
   }
 
-  button {
+  /* Unlocked, all six are there at once, so they spread out. The dog comes from the other side. */
+  .rig:global(.open) {
+    .cat { right: 27%; transform: scale(0.88); transform-origin: 50% 100%; z-index: 5; }
+    .dog { left: auto; right: -14%; transform: scale(-0.72, 0.72); transform-origin: 50% 100%; z-index: 6; }
+    .toddler { left: -27%; z-index: 5; }
+    .coworker { right: -33%; }
+    .friend, .hands { left: 7%; }
+    .parrot { left: 62%; }
+  }
+  .relock {
+    position: absolute;
+    left: 50%;
+    top: 34.4%;
+    z-index: 8;
+    translate: -50% -50%;
+    min-height: 44px;
+    padding: 0.55em 1.3em;
+    border: 0;
+    border-radius: 0.75em;
+    color: var(--ink);
+    background: var(--lime);
+    box-shadow: 0 0.22em 0 var(--lime-edge), 0 0.6em 2em #0a142a80;
+    font-size: max(17px, calc(var(--L) * 0.052));
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    animation: arrive 0.4s cubic-bezier(.2, .9, .3, 1.5), beckon 0.9s 0.5s ease-in-out infinite alternate;
+  }
+  .relock[hidden] { display: none; }
+  .relock:active { transform: translateY(0.14em); box-shadow: 0 0.08em 0 var(--lime-edge); }
+  @keyframes arrive { from { scale: 0.2; opacity: 0; } }
+  @keyframes beckon { to { scale: 1.06; } }
+
+  .pause {
     position: absolute;
     right: max(12px, calc(var(--side) - 12px));
     bottom: 14px;
-    z-index: 6;
+    z-index: 9;
     width: 44px;
     height: 44px;
     display: grid;
@@ -109,14 +178,14 @@ const cast = { cat, dog, toddler, friend, coworker, parrot };
     border-radius: 14px;
     background: #0e1a33b8;
   }
-  button svg { width: 18px; fill: #fff; }
+  .pause svg { width: 18px; fill: #fff; }
   .play, [aria-pressed='true'] .bars { display: none; }
   [aria-pressed='true'] .play { display: inline; }
 
   @media (max-width: 900px) and (orientation: portrait) {
     .stage { grid-column: 1; grid-row: 3; --fit: min(88cqw, 82cqh); }
   }
-  @media (prefers-reduced-motion: reduce) { button { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .pause { display: none; } .sprite, .relock { animation: none; } }
 </style>
 
 <script>

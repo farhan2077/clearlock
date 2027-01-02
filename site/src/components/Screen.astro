@@ -1,33 +1,110 @@
 ---
-// What's on the locked screen: a cartoon, a download and an AI agent that never stop.
+// What's on the locked screen, all still running: a video, a coding agent and a team chat. A demo, drawn by us.
+// src/scripts/desk.ts keeps it going.
 import racer from '../assets/art/racer.webp';
 import { Image } from 'astro:assets';
+
+const people = { Maya: '#e8912d', Sam: '#2f9e8f', Agent: '#6a5be2', You: '#2f6feb' };
+const messages = [
+  ['Maya', '10:02', 'dark mode by lunch?'],
+  ['Agent', '10:03', 'On it. 12 screens to go'],
+  ['Sam', '10:31', 'I thought you were out today'],
+  ['Maya', '10:32', 'they are. it isn’t'],
+];
+const log = [
+  ['ask', 'Add dark mode to every screen'],
+  ['do', 'Read src/theme.ts'], ['sub', '96 lines'],
+  ['do', 'Edit src/theme.ts'], ['cut', '- paper: "#ffffff"'], ['add', '+ paper: dark ? "#10151f" : "#ffffff"'], ['add', '+ ink: dark ? "#f4f3f0" : "#0e1a33"'],
+  ['do', 'Run npm test'], ['ok', '✓ 42 passed'],
+];
+const comments = [
+  ['@pondlife', 'why is he so calm', '#2f9e8f'],
+  ['@mumof3', 'day 41 of this playing in our house', '#c2557a'],
+  ['@honkhonk', 'the scarf makes him faster', '#6a5be2'],
+];
+const next = [
+  ['Tortoise vs. Hare: the rematch', 'Slow TV', '#7cc7a0', '#2f8f62'],
+  ['I raced a bathtub', 'Quack Racing', '#8fd3f7', '#e5383b'],
+  ['Penguins on ice, 10 hours', 'Cold Clips', '#c9dcf5', '#33476b'],
+  ['Every honk explained', 'Goose Facts', '#ffd98a', '#d97b2b'],
+];
 ---
 <div class="display screen" id="screen">
-  <div class="cartoon" aria-hidden="true">
-    <div class="sun"></div>
-    <svg class="roll clouds" viewBox="0 0 800 100" preserveAspectRatio="none"><g fill="#fff" opacity=".85">{[0, 400].map((x) => <g transform={`translate(${x} 0)`}><rect x="40" y="38" width="96" height="22" rx="11" /><rect x="62" y="24" width="50" height="30" rx="15" /><rect x="250" y="62" width="74" height="17" rx="8.5" /><rect x="268" y="52" width="36" height="22" rx="11" /></g>)}</g></svg>
-    <svg class="roll far" viewBox="0 0 800 100" preserveAspectRatio="none"><path fill="#7cc7a0" d="M0 60Q100-20 200 60T400 60Q500-20 600 60T800 60V100H0z" /></svg>
-    <svg class="roll mid" viewBox="0 0 800 100" preserveAspectRatio="none"><path fill="#4fae78" d="M0 50Q50 0 100 40T200 50Q260 10 320 40T400 50Q450 0 500 40T600 50Q660 10 720 40T800 50V100H0z" /></svg>
-    <div class="road"><div class="roll dashes"></div></div>
-    <Image class="racer" src={racer} alt="" widths={[300, 600, 900]} sizes="28vw" loading="eager" />
-    <div class="player"><i></i></div>
-  </div>
-  <div class="notes" aria-hidden="true">
-    <div class="note"><b>Holiday photos</b><span id="photos">1,204 of 1,860</span><u><i class="down"></i></u></div>
-    <div class="note"><b>AI agent</b><span>Writing your report</span><u><i class="agent"></i></u></div>
+  <div class="desk" aria-hidden="true">
+    <div class="menubar"><b>Browser</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><i></i><span>Tue 10:34</span></div>
+
+    <div class="win video">
+      <div class="bar"><u class="lights"></u><span class="address">youtube.com</span></div>
+      <div class="top">
+        <svg class="burger" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+        <span class="tube"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5.5" fill="#f03" /><path fill="#fff" d="M11.2 5.6v8.8l7.6-4.4z" /></svg>YouTube</span>
+        <span class="search">duck racing</span>
+        <span class="me">F</span>
+      </div>
+      <div class="watch">
+        <div>
+          <div class="player" id="player">
+            <div class="sun"></div>
+            <svg class="roll clouds" viewBox="0 0 800 100" preserveAspectRatio="none"><g fill="#fff" opacity=".85">{[0, 400].map((x) => <g transform={`translate(${x} 0)`}><rect x="40" y="38" width="96" height="22" rx="11" /><rect x="62" y="24" width="50" height="30" rx="15" /><rect x="250" y="62" width="74" height="17" rx="8.5" /><rect x="268" y="52" width="36" height="22" rx="11" /></g>)}</g></svg>
+            <svg class="roll far" viewBox="0 0 800 100" preserveAspectRatio="none"><path fill="#7cc7a0" d="M0 60Q100-20 200 60T400 60Q500-20 600 60T800 60V100H0z" /></svg>
+            <svg class="roll mid" viewBox="0 0 800 100" preserveAspectRatio="none"><path fill="#4fae78" d="M0 50Q50 0 100 40T200 50Q260 10 320 40T400 50Q450 0 500 40T600 50Q660 10 720 40T800 50V100H0z" /></svg>
+            <div class="road"><div class="roll dashes"></div></div>
+            <Image class="racer" src={racer} alt="" widths={[300, 600, 900]} sizes="16vw" loading="eager" />
+            <div class="controls">
+              <div class="track"><i id="bar"></i></div>
+              <svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+              <span><span id="played">4:12</span> / 12:38</span>
+            </div>
+          </div>
+          <h4 id="title">Duck Grand Prix: the full race</h4>
+          <div class="channel"><span class="duck"></span><span><b id="by">Quack Racing</b><small>1.2M subscribers</small></span><em>Subscribe</em><q>48K</q></div>
+          <p class="about"><b>2.4M views</b> One duck. One tiny car. No brakes.</p>
+          <h5>3,204 Comments</h5>
+          {comments.map(([who, text, color]) => <div class="comment"><u style={`background:${color}`}>{who[1].toUpperCase()}</u><span><b>{who}</b><p>{text}</p></span></div>)}
+        </div>
+        <div class="next">{next.map(([title, by, sky, thing]) => <div><u style={`background:radial-gradient(circle at 50% 78%, ${thing} 34%, #0000 35%), ${sky}`}></u><span><b>{title}</b><small>{by}</small></span></div>)}</div>
+      </div>
+    </div>
+
+    <div class="win code">
+      <div class="bar"><u class="lights"></u><span>agent: photo-app</span></div>
+      <div class="log" id="log">{log.map(([kind, text]) => <div class={kind}>{text}</div>)}</div>
+      <div class="working" id="working"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" /></svg><b id="state">Working…</b> <span id="spent">6m 12s</span></div>
+    </div>
+
+    <div class="win slack">
+      <div class="side">
+        <u class="lights"></u>
+        <b>Acme Photos</b>
+        <span># general</span><span class="on"># launch</span><span># design</span><span># random</span>
+        <span class="dm"><i style={`background:${people.Maya}`}></i>Maya</span><span class="dm"><i style={`background:${people.Sam}`}></i>Sam</span>
+      </div>
+      <div class="room">
+        <div class="head"><b># launch</b><small>4 members</small></div>
+        <div class="thread" id="thread">{messages.map(([who, time, text]) => <div class="msg"><u style={`background:${people[who]}`}>{who[0]}</u><div><b>{who}</b>{who === 'Agent' && <small class="app">APP</small>}<small>{time}</small><p>{text}</p></div></div>)}</div>
+        <div class="typing" id="typing" style="visibility:hidden"><b>Maya</b> is typing…</div>
+        <div class="write">Message #launch</div>
+        <div id="people" hidden>{Object.entries(people).map(([who, color]) => <div class="msg" data-from={who}><u style={`background:${color}`}>{who[0]}</u><div><b>{who}</b>{who === 'Agent' && <small class="app">APP</small>}<small>now</small><p></p></div></div>)}</div>
+      </div>
+    </div>
+
+    <div class="popups" id="popups"></div>
+    <div class="volume" id="volume"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /></svg><i></i><i></i><i></i><i></i><i></i></div>
   </div>
   <div class="dim"></div>
-  <div class="pill" id="pill">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7.6 11.7A15.2 15.2 0 0 1 32.4 11.7M9.6 28.4V20.5a10.4 10.4 0 0 1 20.8 0v3.2c0 3-.4 5.7-1.2 8.2M12.8 34c1-2.7 1.6-5.6 1.6-8.8v-4.7a5.6 5.6 0 0 1 11.2 0v4.2c0 4.2-.8 8-2.3 11.3M20 20.8v4.6c0 4-.8 7.7-2.3 11"/></svg>
+  <div class="tape" aria-hidden="true"><b>◀◀ Rewind</b></div>
+  <button class="pill" id="pill" type="button" aria-label="Hold to unlock">
+    <span class="print">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7.6 11.7A15.2 15.2 0 0 1 32.4 11.7M9.6 28.4V20.5a10.4 10.4 0 0 1 20.8 0v3.2c0 3-.4 5.7-1.2 8.2M12.8 34c1-2.7 1.6-5.6 1.6-8.8v-4.7a5.6 5.6 0 0 1 11.2 0v4.2c0 4.2-.8 8-2.3 11.3M20 20.8v4.6c0 4-.8 7.7-2.3 11"/></svg>
+      <svg class="progress" viewBox="0 0 40 40" aria-hidden="true"><circle id="progress" cx="20" cy="20" r="18.6" pathLength="1" /></svg>
+    </span>
     <span id="message">Locked by Clearlock</span>
-  </div>
+  </button>
 </div>
 
 <style>
   .screen {
     z-index: 3;
-    background: #8fd3f7;
     color: #1d1d1f;
     font-family: system-ui, sans-serif;
     user-select: none;
@@ -36,30 +113,123 @@ import { Image } from 'astro:assets';
     /* The visitor's own pointer turns into the logo's locked one */
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52' viewBox='0 0 640 640'%3E%3Cg transform='translate(78.9 78.9) rotate(-45)'%3E%3Cpath d='M0 0L224 458L0 384L-224 458Z' fill='%23eef773' stroke='%23eef773' stroke-width='84' stroke-linejoin='round'/%3E%3Ccircle cy='222' r='50' fill='%230e1a33'/%3E%3Cpath d='M-17 222L-34 346H34L17 222Z' fill='%230e1a33' stroke='%230e1a33' stroke-width='12'/%3E%3C/g%3E%3C/svg%3E") 4 4, not-allowed;
   }
-  .cartoon, .dim { position: absolute; inset: 0; }
-  .cartoon { background: linear-gradient(#6fc0f2, #c9ecfb 70%); overflow: hidden; }
-  .dim { background: #0a142a; opacity: 0.24; pointer-events: none; }
-  .sun { position: absolute; left: 12%; top: 12%; width: 11%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0a8, #ffcf3f 70%); }
-  .roll { position: absolute; left: 0; width: 200%; animation: roll 20s linear infinite; }
+  .desk, .dim { position: absolute; inset: 0; }
+  .desk { background: radial-gradient(90% 80% at 12% 100%, #ff9a76, #0000 70%), radial-gradient(80% 90% at 95% 10%, #5a7bf0, #0000 75%), linear-gradient(140deg, #3b4bb8, #b77fc4); overflow: hidden; line-height: 1.3; }
+  .dim { background: #0a142a; opacity: 0.12; pointer-events: none; transition: opacity 0.4s; }
+  .desk u { text-decoration: none; }
+  .desk i, .desk em { font-style: normal; }
+  .desk h4, .desk p { margin: 0; }
+  /* Unlocked: the light comes up, the ordinary pointer is back and the pill is gone */
+  .screen.open { cursor: default; }
+  .screen.open .dim { opacity: 0; }
+  .menubar { display: flex; align-items: center; gap: 1.5em; height: 2.9cqw; padding: 0 1.6cqw; font-size: 1.4cqw; color: #fff; background: #101a3a4d; }
+  .menubar i { flex: 1; }
+
+  /* The windows. Everything inside is in em, so a window grows as a whole on small screens */
+  .win { transition: transform 0.4s cubic-bezier(.3, 1.4, .5, 1), opacity 0.25s; position: absolute; border-radius: 1.2cqw; overflow: hidden; box-shadow: 0 1.2cqw 3cqw #0a142a59, 0 0 0 1px #0a142a26; background: #fff; }
+  .lights { display: block; flex: none; width: 0.75em; height: 0.75em; border-radius: 50%; background: #ff5f57; box-shadow: 1.2em 0 #febc2e, 2.4em 0 #28c840; margin-right: 3.2em; }
+  .bar { display: flex; align-items: center; height: 2.4em; padding: 0 0.9em; }
+
+  .video { left: 1.5cqw; top: 4.3cqw; width: 55.5cqw; height: 58cqw; font-size: 1.4cqw; }
+  .video .bar { background: #ececf0; }
+  .address { flex: 1; margin: 0 5em 0 3em; padding: 0.15em; border-radius: 0.5em; background: #fff; text-align: center; color: #55575d; }
+  .top { display: flex; align-items: center; gap: 0.9em; height: 2.5em; padding: 0 1em; }
+  .burger { width: 1.4em; fill: none; stroke: #1d1d1f; stroke-width: 2; }
+  .tube { display: flex; align-items: center; gap: 0.25em; font-weight: 700; font-size: 1.15em; letter-spacing: -0.05em; }
+  .tube svg { width: 1.5em; }
+  .search { flex: 1; margin: 0 4em; padding: 0.15em 1em; border: 1px solid #d3d3d8; border-radius: 9em; color: #33353a; }
+  .me { width: 1.6em; line-height: 1.6em; border-radius: 50%; text-align: center; color: #fff; background: #2f6feb; }
+  .watch { display: grid; grid-template-columns: minmax(0, 27.4em) minmax(0, 1fr); gap: 1em; padding: 0.2em 1em; }
+  .player { position: relative; aspect-ratio: 16 / 9; border-radius: 0.7em; overflow: hidden; background: linear-gradient(#6fc0f2, #c9ecfb 70%); color: #fff; }
+  .sun { position: absolute; left: 9%; top: 10%; width: 11%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0a8, #ffcf3f 70%); }
+  .roll { position: absolute; left: 0; width: 200%; animation: roll 20s linear infinite; will-change: transform; }
   .clouds { top: 4%; height: 34%; animation-duration: 46s; }
   .far { bottom: 34%; height: 38%; animation-duration: 24s; }
   .mid { bottom: 30%; height: 22%; animation-duration: 11s; }
   @keyframes roll { to { transform: translateX(-50%); } }
-  .road { position: absolute; inset: auto 0 0; height: 36%; background: linear-gradient(#59606f, #454b59); border-top: 0.9cqw solid #f4f3f0; }
-  .dashes { top: 40%; height: 5%; animation-duration: 2.2s; background: repeating-linear-gradient(90deg, #f4f3f0 0 5%, transparent 5% 12.5%); }
-  .cartoon :global(.racer) { position: absolute; left: 27%; bottom: 6%; width: 35%; height: auto; animation: hum 0.32s ease-in-out infinite alternate; }
+  .road { position: absolute; inset: auto 0 0; height: 36%; background: linear-gradient(#59606f, #454b59); border-top: 0.3em solid #f4f3f0; }
+  .dashes { top: 36%; height: 6%; animation-duration: 2.2s; background: repeating-linear-gradient(90deg, #f4f3f0 0 5%, transparent 5% 12.5%); }
+  .player :global(.racer) { position: absolute; left: 16%; bottom: 15%; width: 40%; height: auto; animation: hum 0.32s ease-in-out infinite alternate; }
   @keyframes hum { to { transform: translateY(-1.4%) rotate(-0.5deg); } }
-  .player { position: absolute; left: 3%; right: 3%; bottom: 3.5%; height: 0.9cqw; min-height: 3px; border-radius: 9px; background: #ffffff59; overflow: hidden; }
-  .player i { display: block; height: 100%; background: #fff; border-radius: 9px; transform-origin: 0 50%; animation: fill 180s linear -52s infinite; }
-  @keyframes fill { from { transform: scaleX(0); } }
-  .notes { position: absolute; right: 2.6%; top: 4%; width: 33%; display: grid; gap: 1.4cqw; }
-  .note { background: #ffffffe8; border-radius: 2cqw; padding: 1.7cqw 2.1cqw 2cqw; font-size: 2.15cqw; line-height: 1.35; }
-  .note b { display: block; font-weight: 600; }
-  .note span { color: #55575d; font-variant-numeric: tabular-nums; }
-  .note u { display: block; height: 0.8cqw; min-height: 3px; margin-top: 1.1cqw; border-radius: 9px; background: #d9dbe0; overflow: hidden; }
-  .note i { display: block; height: 100%; background: #0a7aff; border-radius: 9px; transform-origin: 0 50%; }
-  .down { animation: fill 210s linear -135s infinite; }
-  .agent { animation: fill 90s linear -30s infinite; }
+  .controls { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 0.7em; padding: 1.6em 0.9em 0.45em; font-size: 0.9em; font-variant-numeric: tabular-nums; background: linear-gradient(#0000, #0009); }
+  .controls svg { width: 1.2em; fill: #fff; }
+  .track { position: absolute; left: 0.9em; right: 0.9em; top: 1.05em; height: 0.28em; background: #ffffff66; border-radius: 9em; overflow: hidden; }
+  .track i { display: block; height: 100%; background: #f03; transform-origin: 0 50%; transform: scaleX(0.332); }
+  h4 { font-size: 1.3em; font-weight: 700; padding-top: 0.45em; }
+  .channel { display: flex; align-items: center; gap: 0.7em; margin: 0.6em 0; }
+  .channel small, .next small { display: block; color: #66686e; font-size: 0.85em; }
+  .duck { width: 2.3em; height: 2.3em; border-radius: 50%; background: radial-gradient(circle at 68% 56%, #ff8a2b 16%, #0000 17%), radial-gradient(circle at 52% 40%, #1d1d1f 7%, #0000 8%), #ffd23d; }
+  .channel em { padding: 0.4em 1em; border-radius: 9em; color: #fff; background: #1d1d1f; font-weight: 600; }
+  .channel q { quotes: '▲ ' ''; margin-left: auto; padding: 0.4em 1em; border-radius: 9em; background: #ececf0; }
+  .about { padding: 0.6em 0.8em; border-radius: 0.8em; background: #f1f1f3; }
+  h5 { margin: 0.9em 0 0.5em; font-size: 1.05em; }
+  .comment { display: grid; grid-template-columns: 2em minmax(0, 1fr); gap: 0.7em; margin-bottom: 0.6em; }
+  .comment u { height: 2em; line-height: 2em; border-radius: 50%; text-align: center; color: #fff; font-weight: 600; }
+  .comment b { font-size: 0.85em; }
+  .next { display: grid; gap: 0.7em; align-content: start; }
+  .next div { display: grid; gap: 0.35em; font-size: 0.86em; line-height: 1.25; }
+  .next u { aspect-ratio: 16 / 9; border-radius: 0.5em; }
+  .next b { font-weight: 600; display: block; }
+
+  .code { right: 1.5cqw; top: 4.3cqw; width: 40.5cqw; height: 23.6cqw; font: 1.45cqw/1.5 ui-monospace, Menlo, Consolas, monospace; background: #10151f; color: #d5dae4; display: flex; flex-direction: column; }
+  .code .bar { flex: none; background: #1b2230; color: #97a1b3; }
+  .log { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; padding: 0 1em; white-space: pre; }
+  .log > * { flex: none; }
+  .log :global(.ask) { color: #fff; font-weight: 600; }
+  .log :global(.ask)::before { content: '> '; color: #eef773; }
+  .log :global(.do)::before { content: '● '; color: #6fa0ff; }
+  .log :global(.sub) { color: #8792a6; padding-left: 2ch; }
+  .log :global(.ok) { color: #6fdc9a; padding-left: 2ch; }
+  .log :global(.add) { color: #a9efc2; background: #1c3b2c; margin-left: 2ch; }
+  .log :global(.cut) { color: #ffb7b7; background: #45222a; margin-left: 2ch; }
+  .working { flex: none; display: flex; align-items: center; gap: 0.6em; padding: 0.5em 1em 0.7em; color: #eef773; }
+  .working b { font-weight: inherit; }
+  .working.stopped { color: #ff8f8f; }
+  .working.stopped svg { animation-play-state: paused; }
+  .working span { color: #8792a6; font-variant-numeric: tabular-nums; }
+  .working svg { width: 1.1em; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; animation: think 2.4s steps(12) infinite; }
+  @keyframes think { to { transform: rotate(360deg); } }
+
+  .slack { left: 41cqw; top: 36.6cqw; width: 55cqw; height: 25.8cqw; font-size: 1.5cqw; display: grid; grid-template-columns: 10.5em minmax(0, 1fr); }
+  .side { padding: 0.8em 0.6em; background: #4a154b; color: #d9c7da; display: flex; flex-direction: column; }
+  .side b { color: #fff; margin: 0.7em 0.4em 0.35em; }
+  .side span { padding: 0.12em 0.5em; border-radius: 0.4em; }
+  .side .on { background: #1264a3; color: #fff; }
+  .side .dm { display: flex; align-items: center; gap: 0.45em; }
+  .side i { width: 0.9em; height: 0.9em; border-radius: 0.25em; }
+  .room { display: flex; flex-direction: column; min-height: 0; }
+  .head { flex: none; display: flex; align-items: baseline; gap: 0.7em; padding: 0.55em 1em; border-bottom: 1px solid #e4e4e8; }
+  .head small { color: #66686e; }
+  .thread { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 1em; }
+  .msg { flex: none; display: grid; grid-template-columns: 2.1em minmax(0, 1fr); gap: 0.6em; padding: 0.28em 0; }
+  .msg u { height: 2.1em; line-height: 2.1em; border-radius: 0.45em; text-align: center; color: #fff; font-weight: 700; }
+  .msg small { margin-left: 0.5em; color: #7a7c82; font-size: 0.8em; }
+  .msg .app { padding: 0 0.3em; border-radius: 0.25em; background: #e4e4e8; color: #55575d; }
+  .msg p { white-space: nowrap; }
+  .typing { flex: none; padding: 0 1em; font-size: 0.82em; color: #66686e; }
+  .write { flex: none; margin: 0.2em 1em 0.8em; padding: 0.35em 0.8em; border: 1px solid #c9c9cf; border-radius: 0.5em; color: #8a8c92; }
+
+  .popups, .volume { position: absolute; }
+  .popups { inset: 0; font-size: 1.5cqw; }
+  .popups :global(.pop) { position: absolute; width: 15em; translate: -50% -50%; padding: 0.8em 1em; border-radius: 0.8em; background: #fdfdfe; box-shadow: 0 0.6em 2em #0a142a66, 0 0 0 1px #0a142a22; animation: pop 0.22s cubic-bezier(.2, .9, .3, 1.5); }
+  .popups :global(.pop b) { display: block; font-size: 1.1em; }
+  .popups :global(.pop p) { margin: 0.1em 0 0.6em; color: #55575d; }
+  .popups :global(.pop span) { display: block; width: fit-content; margin-left: auto; padding: 0.2em 0.9em; border-radius: 0.45em; color: #fff; background: #0a7aff; }
+  @keyframes pop { from { scale: 0.3; opacity: 0; } }
+  .volume { left: 50%; top: 13%; translate: -50% 0; display: flex; align-items: center; gap: 0.5em; padding: 0.7em 1.1em; border-radius: 1em; font-size: 1.7cqw; color: #fff; background: #10151fd9; opacity: 0; transition: opacity 0.2s; }
+  .volume[data-level]:not([data-level='']) { opacity: 1; }
+  .volume svg { width: 2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .volume i { width: 0.9em; height: 1.4em; border-radius: 0.2em; background: #ffffff3d; }
+  .volume[data-level='2'] i:nth-of-type(-n + 2), .volume[data-level='3'] i:nth-of-type(-n + 3), .volume[data-level='4'] i:nth-of-type(-n + 4), .volume[data-level='5'] i { background: #ff5f57; }
+  /* Rewinding looks like an old tape, because that's all it is: Clearlock can't undo anything */
+  .tape { position: absolute; inset: 0; visibility: hidden; color: #fff; background: repeating-linear-gradient(#0000 0 0.5cqw, #0a142a38 0.5cqw 1cqw), linear-gradient(#0000 40%, #ffffff40 47%, #ffffff14 53%, #0000 60%) 0 0 / 100% 300%; }
+  .tape b { position: absolute; left: 3%; top: 7%; font-size: max(10px, 3cqw); text-shadow: 0 0.2cqw 0.6cqw #0a142acc; }
+  .screen.rewind .tape { visibility: visible; animation: tape 0.5s linear infinite; }
+  .screen.rewind .desk { filter: saturate(0.6) contrast(1.1); animation: jitter 0.16s steps(2) infinite; }
+  .screen.rewind .win { transition-duration: 0.12s; }
+  @keyframes tape { from { background-position: 0 0, 0 100%; } to { background-position: 0 0, 0 0; } }
+  @keyframes jitter { 50% { transform: translateX(0.5%); } }
+
   .pill {
     position: absolute;
     left: 50%;
@@ -70,29 +240,53 @@ import { Image } from 'astro:assets';
     gap: 1.5cqw;
     padding: 1.2cqw 3.4cqw 1.2cqw 1.3cqw;
     border-radius: 99px;
-    background: #f7f9fcf2;
+    background: #f7f9fcfa;
     box-shadow: 0 0.6cqw 2.4cqw #0a142a55, inset 0 0 0 1px #fff;
     font-weight: 600;
     font-size: max(12.5px, 2.75cqw);
     white-space: nowrap;
-    pointer-events: none;
+    border: 0;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    transition: opacity 0.35s, visibility 0.35s;
   }
+  /* A little more room for fingers than it looks */
+  .pill::after { content: ''; position: absolute; inset: -12px; border-radius: inherit; }
+  .print { position: relative; display: grid; }
+  .pill .print { min-width: 0; }
+  .print :global(svg) { transition: stroke 0.2s, transform 0.2s; }
+  .progress { position: absolute; inset: 0; transform: rotate(-90deg) scale(1.16); }
+  .progress circle { fill: none; stroke: #28b14c; stroke-width: 2.6; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+  .pill.welcome .print > svg:first-child { stroke: #28b14c; transform: scale(1.08); }
+  .screen.open .pill { opacity: 0; visibility: hidden; }
   .pill svg { width: max(24px, 6.4cqw); fill: none; stroke: #ff375f; stroke-width: 2.4; stroke-linecap: round; }
-  .pill span { min-width: 9.2em; }
-  /* Too small to read as notifications, so keep only their names and progress */
-  @container (max-width: 400px) {
-    .notes { width: 40%; top: 4%; gap: 4px; }
-    .note { font-size: max(8.5px, 3.4cqw); padding: 4px 7px 6px; border-radius: 6px; white-space: nowrap; }
-    .note span { display: none; }
-    .note u { margin-top: 3px; }
+  .pill #message { min-width: 9.2em; }
+  /* Small screens: the video fills the screen, with the car below the pill, and the other two sit on top with bigger text */
+  @container (max-width: 340px) {
+    .menubar { font-size: 2.2cqw; height: 4cqw; }
+    .menubar span:nth-of-type(n + 3):not(:last-child) { display: none; }
+    .video { width: 96cqw; left: 2cqw; top: 5.2cqw; font-size: 2.3cqw; }
+    .search, .next, .controls > * + *, h4 { display: none; }
+    .tube { flex: 1; }
+    .watch { display: block; padding: 0; }
+    .player { aspect-ratio: auto; height: 47cqw; border-radius: 0; }
+    .player :global(.racer) { width: 27%; left: 9%; bottom: 11%; }
+    .code { width: 53cqw; right: 1.2cqw; top: 7.4cqw; height: 17cqw; font-size: 2.2cqw; }
+    .slack { left: 47cqw; width: 51.8cqw; top: 41cqw; height: 21.6cqw; font-size: 2.5cqw; grid-template-columns: minmax(0, 1fr); }
+    .side, .write { display: none; }
+    .popups { font-size: 2.7cqw; }
+    .volume { font-size: 3cqw; }
+    .typing { padding-bottom: 0.4em; }
     .pill { font-size: max(11px, 4cqw); }
     .pill svg { width: max(20px, 7.4cqw); }
   }
   @container (max-width: 240px) {
-    .note { font-size: 7.5px; padding: 3px 5px 5px; }
-    .note + .note { display: none; }
     .pill { font-size: 9.5px; }
     .pill svg { width: 17px; }
   }
-  @media (prefers-reduced-motion: reduce) { .roll, .cartoon :global(.racer), i { animation-play-state: paused; } }
+  @media (prefers-reduced-motion: reduce) { .pill, .win, .dim { transition: none; } .popups :global(.pop) { animation: none; } .roll, .player :global(.racer), .working svg { animation-play-state: paused; } }
 </style>
